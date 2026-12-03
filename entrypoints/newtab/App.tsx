@@ -1,14 +1,41 @@
 import { useEffect, useState } from 'preact/hooks';
 import { loadPages, newPage, savePages } from '../../src/store';
 import { normalizeUrl } from '../../src/url';
-import type { Group, Page } from '../../src/types';
+import type { Group, Link, Page } from '../../src/types';
+import { Favicon } from './Favicon';
+import { Scene } from './Scene';
 
 const SEARCH_URL = 'https://www.google.com/search?q=';
+const val = (e: Event) => (e.currentTarget as HTMLInputElement).value;
+
+function greeting(h: number) {
+  if (h < 5) return 'İyi geceler';
+  if (h < 12) return 'Günaydın';
+  if (h < 18) return 'İyi günler';
+  return 'İyi akşamlar';
+}
+
+function Adder({ placeholder, onAdd }: { placeholder: string; onAdd: (v: string) => boolean | void }) {
+  const [v, setV] = useState('');
+  return (
+    <form
+      class="adder"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.trim() && onAdd(v.trim()) !== false) setV('');
+      }}
+    >
+      <input value={v} placeholder={placeholder} onInput={(e) => setV(val(e))} onKeyDown={(e) => e.key === 'Escape' && setV('')} />
+    </form>
+  );
+}
 
 export function App() {
   const [pages, setPages] = useState<Page[]>([]);
   const [active, setActive] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const now = new Date();
 
   useEffect(() => {
     loadPages().then((p) => {
@@ -23,22 +50,20 @@ export function App() {
 
   if (!loaded) return null;
   const page = pages.find((p) => p.id === active) ?? pages[0]!;
+  const empty = page.groups.length === 0;
+  const edit = editing || empty;
 
-  const patchPage = (fn: (p: Page) => Page) =>
-    setPages(pages.map((p) => (p.id === page.id ? fn(p) : p)));
+  const patchPage = (fn: (p: Page) => Page) => setPages(pages.map((p) => (p.id === page.id ? fn(p) : p)));
   const patchGroup = (gid: string, fn: (g: Group) => Group) =>
     patchPage((p) => ({ ...p, groups: p.groups.map((g) => (g.id === gid ? fn(g) : g)) }));
+  const patchLink = (g: Group, id: string, fn: (l: Link) => Link) =>
+    patchGroup(g.id, (x) => ({ ...x, links: x.links.map((l) => (l.id === id ? fn(l) : l)) }));
 
   const addPage = () => {
-    const name = prompt('Sayfa adı')?.trim();
-    if (!name) return;
-    const p = newPage(name);
+    const p = newPage('Yeni sayfa');
     setPages([...pages, p]);
     setActive(p.id);
-  };
-  const renamePage = () => {
-    const name = prompt('Sayfa adı', page.name)?.trim();
-    if (name) patchPage((p) => ({ ...p, name }));
+    setEditing(true);
   };
   const deletePage = () => {
     if (pages.length < 2 || !confirm(`"${page.name}" sayfası silinsin mi?`)) return;
@@ -46,82 +71,109 @@ export function App() {
     setPages(rest);
     setActive(rest[0]!.id);
   };
-  const addGroup = () => {
-    const title = prompt('Grup adı')?.trim();
-    if (title) patchPage((p) => ({ ...p, groups: [...p.groups, { id: crypto.randomUUID(), title, links: [] }] }));
+  const addGroup = (title: string) =>
+    patchPage((p) => ({ ...p, groups: [...p.groups, { id: crypto.randomUUID(), title, links: [] }] }));
+  const deleteGroup = (g: Group) =>
+    confirm(`"${g.title}" grubu ve içindeki linkler silinsin mi?`) &&
+    patchPage((p) => ({ ...p, groups: p.groups.filter((x) => x.id !== g.id) }));
+  const addLink = (g: Group, raw: string) => {
+    const url = normalizeUrl(raw);
+    if (!url) return false;
+    patchGroup(g.id, (x) => ({
+      ...x,
+      links: [...x.links, { id: crypto.randomUUID(), title: new URL(url).hostname.replace(/^www\./, ''), url }],
+    }));
   };
-  const renameGroup = (g: Group) => {
-    const title = prompt('Grup adı', g.title)?.trim();
-    if (title) patchGroup(g.id, (x) => ({ ...x, title }));
-  };
-  const deleteGroup = (g: Group) => {
-    if (confirm(`"${g.title}" grubu ve içindeki linkler silinsin mi?`))
-      patchPage((p) => ({ ...p, groups: p.groups.filter((x) => x.id !== g.id) }));
-  };
-  const addLink = (g: Group) => {
-    const url = normalizeUrl(prompt('URL') ?? '');
-    if (!url) return alert('Geçerli bir http/https adresi gir.');
-    const title = prompt('Başlık', new URL(url).hostname)?.trim() || new URL(url).hostname;
-    patchGroup(g.id, (x) => ({ ...x, links: [...x.links, { id: crypto.randomUUID(), title, url }] }));
-  };
-  const editLink = (g: Group, id: string) => {
-    const l = g.links.find((x) => x.id === id)!;
-    const url = normalizeUrl(prompt('URL', l.url) ?? '');
-    if (!url) return alert('Geçerli bir http/https adresi gir.');
-    const title = prompt('Başlık', l.title)?.trim() || l.title;
-    patchGroup(g.id, (x) => ({ ...x, links: x.links.map((k) => (k.id === id ? { ...k, title, url } : k)) }));
-  };
-  const deleteLink = (g: Group, id: string) =>
-    patchGroup(g.id, (x) => ({ ...x, links: x.links.filter((k) => k.id !== id) }));
 
   const search = (e: Event) => {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget as HTMLFormElement).get('q') ?? '').trim();
-    if (q) location.href = SEARCH_URL + encodeURIComponent(q);
+    if (!q) return;
+    const direct = !/\s/.test(q) && q.includes('.') ? normalizeUrl(q) : null;
+    location.href = direct ?? SEARCH_URL + encodeURIComponent(q);
   };
 
   return (
-    <main>
-      <nav class="tabs">
-        {pages.map((p) => (
-          <button class={p.id === page.id ? 'on' : ''} onClick={() => setActive(p.id)}>{p.name}</button>
-        ))}
-        <button onClick={addPage} aria-label="Sayfa ekle">+</button>
-        <span class="tools">
-          <button onClick={renamePage}>Yeniden adlandır</button>
-          {pages.length > 1 && <button onClick={deletePage}>Sayfayı sil</button>}
-        </span>
-      </nav>
-      <form class="search" onSubmit={search}>
-        <input name="q" placeholder="Ara…" autocomplete="off" />
-      </form>
-      <section class="groups">
-        {page.groups.map((g) => (
-          <article class="card">
-            <header>
-              <h2>{g.title}</h2>
-              <span class="tools">
-                <button onClick={() => renameGroup(g)} aria-label="Grubu yeniden adlandır">✎</button>
-                <button onClick={() => deleteGroup(g)} aria-label="Grubu sil">🗑</button>
-              </span>
-            </header>
-            <ul>
-              {g.links.map((l) => (
-                <li>
-                  <a href={l.url}>{l.title}</a>
-                  <span class="tools">
-                    <button onClick={() => editLink(g, l.id)} aria-label="Linki düzenle">✎</button>
-                    <button onClick={() => deleteLink(g, l.id)} aria-label="Linki sil">✕</button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <button class="add" onClick={() => addLink(g)}>+ Link ekle</button>
-          </article>
-        ))}
-        <button class="add card" onClick={addGroup}>+ Grup ekle</button>
-      </section>
-      {page.groups.length === 0 && <p class="empty">Burası boş. İlk grubunu ekleyerek başla.</p>}
-    </main>
+    <>
+      <Scene hour={now.getHours() + now.getMinutes() / 60} />
+      <main>
+        <nav class="tabs" aria-label="Sayfalar">
+          {pages.map((p) =>
+            p.id === page.id && edit ? (
+              <input
+                class="tab on rename"
+                value={p.name}
+                size={Math.max(p.name.length, 4)}
+                onInput={(e) => patchPage((x) => ({ ...x, name: val(e) }))}
+                aria-label="Sayfa adı"
+              />
+            ) : (
+              <button class={p.id === page.id ? 'tab on' : 'tab'} onClick={() => setActive(p.id)}>{p.name}</button>
+            ),
+          )}
+          <button class="tab plus" onClick={addPage} aria-label="Sayfa ekle">+</button>
+          {edit && pages.length > 1 && <button class="tab danger" onClick={deletePage}>Sayfayı sil</button>}
+        </nav>
+
+        <header class="hero">
+          <h1>{greeting(now.getHours())}</h1>
+          <p class="date">{now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <form class="search" onSubmit={search}>
+            <input name="q" placeholder="Ara ya da adres yaz" autocomplete="off" />
+          </form>
+        </header>
+
+        <section class="groups">
+          {page.groups.map((g) => (
+            <article class="card">
+              <header>
+                {edit ? (
+                  <input class="title" value={g.title} onInput={(e) => patchGroup(g.id, (x) => ({ ...x, title: val(e) }))} aria-label="Grup adı" />
+                ) : (
+                  <h2>{g.title}</h2>
+                )}
+                {edit && <button class="x" onClick={() => deleteGroup(g)} aria-label="Grubu sil">✕</button>}
+              </header>
+              <ul>
+                {g.links.map((l) => (
+                  <li>
+                    {edit ? (
+                      <div class="link-edit">
+                        <input value={l.title} onInput={(e) => patchLink(g, l.id, (k) => ({ ...k, title: val(e) }))} aria-label="Link başlığı" />
+                        <input
+                          class="url"
+                          value={l.url}
+                          aria-label="Link adresi"
+                          onChange={(e) => {
+                            const u = normalizeUrl(val(e));
+                            if (u) patchLink(g, l.id, (k) => ({ ...k, url: u }));
+                            else (e.currentTarget as HTMLInputElement).value = l.url;
+                          }}
+                        />
+                        <button class="x" onClick={() => patchGroup(g.id, (x) => ({ ...x, links: x.links.filter((k) => k.id !== l.id) }))} aria-label="Linki sil">✕</button>
+                      </div>
+                    ) : (
+                      <a href={l.url}>
+                        <Favicon url={l.url} title={l.title} />
+                        <span>{l.title}</span>
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {edit && <Adder placeholder="Link yapıştır, Enter" onAdd={(v) => addLink(g, v)} />}
+            </article>
+          ))}
+          {edit && (
+            <article class="card ghost">
+              <Adder placeholder={empty ? 'İlk grubunu adlandır, Enter' : 'Yeni grup adı, Enter'} onAdd={addGroup} />
+            </article>
+          )}
+        </section>
+      </main>
+      <button class={edit && !empty ? 'fab on' : 'fab'} onClick={() => setEditing(!editing)} aria-label={editing ? 'Düzenlemeyi bitir' : 'Düzenle'}>
+        {editing ? '✓' : '✎'}
+      </button>
+    </>
   );
 }

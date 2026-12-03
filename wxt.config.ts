@@ -7,6 +7,6 @@ export default defineConfig({
     name: 'Tabora',
     description: 'Yeni sekmeyi kişisel başlangıç sayfasına çevir.',
     // Docs/08: zorunlu izinler minimumda; diğerleri sonra optional_permissions ile.
-    permissions: ['storage'],
+    permissions: ['storage', 'favicon'],
   },
 });
