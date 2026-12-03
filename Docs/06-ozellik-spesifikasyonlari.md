@@ -1,0 +1,76 @@
+# 06 — Özellik Spesifikasyonları
+
+Her bölüm: **Davranış → Kenar durumları → Kabul testleri**. ID'ler Doküman 03 ile eşleşir.
+
+## 1. Sayfalar (F-01)
+**Davranış:** Üst şeritte sekmeler; `+` yeni sayfa ekler ve ad alanına odaklanır. Çift tık / `F2` ile yeniden adlandır. Sürükle-bırak ile sıralanır. Sağ tık: çoğalt, simge/renk, sil. Son kullanılan sayfa hatırlanır; `Alt+1…9` ile geçiş.
+**Kenar:** Son sayfa silinemez. Boş ad → "Sayfa N". 50 sayfa sınırı (uyarı). Sayfa silme 10 sn geri alınabilir ve çöp kutusuna gider.
+**Test:** Sırala→yenile→sıra korunur; çoğaltılan sayfanın tüm grup/linkleri yeni ID'lerle kopyalanır.
+
+## 2. Gruplar ve Linkler (F-02–F-08)
+**Davranış:** Grup başlığı tıklanınca daralır; `+` ile link ekle (satır içi: URL yapıştır → başlık/ikon otomatik). Link satırına sağ tık: düzenle, kopyala, yeni sekmede aç, taşı, sil, etiketle.
+**URL yapıştırma akışı:** `https://` yoksa eklenir; başlık için önce yerel kaynak (açık sekme/yer imi başlığı, izin varsa), yoksa alan adı kullanılır; ağdan başlık çekme **kapalıdır** (gizlilik) — opsiyonel ayar.
+**Kenar:** Tekrarlı URL → uyarı + "yine de ekle". Çok uzun başlık kırpılır (tooltip tam). Emoji/ikon değişimi anlık. `javascript:`/`data:` reddedilir. Sürüklerken hedef grup vurgulanır; klavyeyle `Alt+↑/↓/←/→` taşıma.
+**Test:** 500 link render süresi; sürükle-bırak sonrası `order` doğru; toplu silme + geri alma.
+
+## 3. Arama ve Komut Paleti (F-20–F-26)
+**Arama kutusu:** Enter → seçili motorda arar. Giriş bir URL gibiyse (alan adı/şema) doğrudan gider. Bang öneki (`yt kedi`) → ilgili motor. Boş sorgu + Enter → hiçbir şey yapmaz.
+**Motor şablonu:** `https://…?q={q}`; `{q}` URL-encode edilir. Özel motor eklerken şablon doğrulanır (`{q}` zorunlu, şema https).
+**Palet (`Ctrl/Cmd+K`, `/`):**
+- Kaynak sırası: Tabora linkleri → sayfalar/gruplar → eylemler → (izinliyse) yer imleri, sekmeler, geçmiş.
+- Sıralama: bulanık skor × (tıklama sıklığı, yenilik) ağırlığı; başlık > etiket > URL.
+- Önek filtreleri: `>` eylemler, `#` etiket, `@` sayfa, `tab:` sekmeler.
+- Klavye: ↑/↓, Enter (aç), `Ctrl/Cmd+Enter` (yeni sekme), `Esc`.
+**Adres çubuğu odağı (F-26):** Chromium yeni sekmede odağı adres çubuğuna verir; eklenti bunu çalamaz/çalmamalıdır. `/` veya tıklamayla arama alanına geçilir. Firefox'ta `browser_specific_settings`/`omnibox` kısıtları Doküman 08'de.
+**Kenar:** İzin reddi → ilgili kaynak sessizce atlanır, palette "izin ver" ipucu. Çok sonuç → ilk 50, sanal liste.
+**Test:** Türkçe `ı/İ/ş/ğ` büyük-küçük harf duyarlılığı; 5.000 öğe 50 ms.
+
+## 4. Widget'lar (F-30–F-43)
+Ortak: kayıt sistemi, boyut ızgarası (1×1…4×4), ayar çarkı, sayfa başına örnekler, "gizle" ve "sil", yükleme hatasında kart içi hata + yeniden dene.
+- **Saat:** 12/24 s, saniye aç/kapa, çoklu saat dilimi (IANA), tarih biçimi yerelden (`Intl`).
+- **Todo:** Çoklu liste, Enter ile ekle, sürükle sırala, tamamlananı gizle, bitiş tarihi (renk ipucu), yinelenen görev (P2).
+- **Notlar:** Markdown (kalın, liste, kod, bağlantı), otomatik kaydet (500 ms debounce), sanitize render.
+- **Hava:** Open-Meteo benzeri anahtarsız API; manuel şehir veya konum izni; 30 dk önbellek; ağ yoksa son veri + "güncel değil" rozeti. **Ağ isteği olduğu için varsayılan kapalı**, ilk eklemede gizlilik notu.
+- **Takvim:** ICS URL (salt-okur), yinelenen olay ayrıştırma, saat dilimi doğru; OAuth kullanılmaz.
+- **Pomodoro:** 25/5/15 varsayılan, ayarlanır; sekme arka planda iken `alarms` ile doğru süre; bildirim izni opsiyonel; durum yenilemeden sağ çıkar (`storage`).
+- **RSS:** optional host izni (her kaynak alan adı için), arka planda `alarms` ile 30–60 dk yenileme, OPML içe aktarma, okundu durumu.
+- **Sayaçlar/alışkanlık:** geri sayım + gün zinciri (streak).
+**Test:** Her widget için ayar şeması doğrulama, boş/hatalı veri, yerelleştirme.
+
+## 5. Sekme Oturumları (F-50–F-55)
+**Kaydet:** Popup/palet "Bu pencereyi kaydet" → ad (varsayılan tarih) → seçenek "Sekmeleri kapat". Sabitlenmiş sekmeler ve sekme grupları korunur.
+**Geri yükle:** Tümü / seçili; "yeni pencerede" varsayılan; çok sekmede (>30) onay + `discarded` olarak açma seçeneği (bellek).
+**Gizlilik:** `chrome://` ve gizli pencere sekmeleri kaydedilmez.
+**Kenar:** Aynı URL tekrarı seçenekle atlanır; kaydetme sırasında pencere kapanırsa kısmi kayıt yok (atomik).
+**İzin:** `tabs` izni **optional**; ilk kullanımda istenir, gerekçe gösterilir.
+
+## 6. Duvar Kağıdı ve Tema (F-60–F-67)
+- **Galeri:** yerleşik 12–20 telifsiz (CC0/kendi) görsel, WebP/AVIF, ≤ 400 KB; lisans/atıf bilgisi repo içinde (`ASSETS.md`).
+- **Yükleme:** sürükle-bırak/dosya seç; PNG/JPEG/WebP/AVIF; ≤ 20 MB; `createImageBitmap` + canvas ile ≤ 2560 px WebP'ye indirgeme; EXIF konum verisi **temizlenir**; blurhash ve baskın renk çıkarılır.
+- **Günlük/sağlayıcı (opsiyonel):** Bing/Unsplash vb. — ağ + atıf zorunlu, varsayılan kapalı; görsel yerel önbelleğe alınır.
+- **Otomatik kontrast:** baskın/ortalama parlaklık → kart cam opaklığı ve metin rengi uyarlanır; WCAG AA 4.5:1 doğrulaması (Doküman 07 §5).
+- **Tema belirteçleri:** `--bg`, `--surface`, `--text`, `--accent`, `--radius`, `--glass-blur`, `--glass-opacity`, `--font`, `--density`; JSON şemalı tema paketi (F-63).
+- **Özel CSS (F-65):** yalnızca `newtab` bağlamında, `<style>` sanitize (uzaktan `@import`/`url()` engellenir), kapatma düğmesi ("güvenli mod": `?safe=1`).
+**Test:** Çok büyük/bozuk görsel, EXIF, animasyonlu GIF reddi, açık duvar kağıdında okunabilirlik.
+
+## 7. İçe/Dışa Aktarma ve Yedek (F-70–F-72)
+- **Dışa aktar:** tek tıkla JSON (+ ZIP seçeneği), isteğe bağlı parola ile şifreleme (AES-GCM).
+- **İçe aktar:** dosya türü otomatik algılama → **önizleme** (kaç sayfa/grup/link) → mod: *Birleştir* / *Yeni sayfa olarak ekle* / *Değiştir (yedek alarak)*.
+- **Desteklenen kaynaklar:** Tabora JSON, Netscape yer imi HTML (tüm tarayıcılar), Raindrop (HTML/CSV), Toby (JSON), Tabliss/Bonjourr (JSON ayar yedeği — yalnızca link/tema kısımları), OPML.
+- **Otomatik yedek:** `alarms` ile günlük; son N (varsayılan 7); büyük işlemlerden (içe aktarma, migrasyon, sync çakışması) önce anlık yedek.
+- **Test:** dışa→içe round-trip özdeşliği; bozuk dosya reddi ve hata mesajı; 10.000 link içe aktarma < 5 sn.
+
+## 8. Sync (F-73–F-77)
+Mod seçimi: *Kapalı (varsayılan)* · *Tarayıcı sync (yalnızca ayarlar)* · *Dosya/klasör* · *WebDAV/S3* · *Tabora Cloud*.
+Akış: op-log artımlı gönderim → uzaktan paket (şifreli) → alma → HLC ile birleştirme → UI yenileme. Ayrıntı ve tehdit modeli: Doküman 09.
+**Kenar:** Çevrimdışı birikim; saat kayması (HLC); iki cihazda eşzamanlı sayfa silme/düzenleme (tombstone kazanır, geri alma önerilir); anahtar kaybı (kurtarma anahtarı).
+
+## 9. Ayarlar, Onboarding, Kısayollar (F-80–F-83)
+- **Onboarding:** 3 adım — (1) dil/tema, (2) şablon veya yer imi içe aktarma (izinli), (3) arama motoru. Atlanabilir. Veri ve izin açıklaması tek ekranda.
+- **Ayarlar bölümleri:** Genel · Görünüm · Arama · Widget'lar · Oturumlar · Veri & Sync · Kısayollar · Gizlilik · Gelişmiş · Hakkında (sürüm, lisans, kaynak kodu, hata raporu kopyala).
+- **Kısayollar:** `/` ara · `Ctrl/Cmd+K` palet · `N` yeni link · `G` yeni grup · `Alt+1..9` sayfa · `?` kısayol yardımı · `Esc` kapat. Çakışmalar uyarılır; tarayıcı komut kısayolları (`commands`) ayrı yönetilir.
+
+## 10. Popup / Bağlam Menüsü (F-91)
+- **Popup:** mevcut sekmeyi ekle (sayfa+grup seçici, başlık düzenle, etiket), oturumu kaydet, aç/kapat Tabora.
+- **Sağ tık:** "Tabora'ya ekle" (sayfa/bağlantı/seçili metin→not). Varsayılan hedef: son kullanılan grup.
+- **İzin:** `activeTab` + `contextMenus`; geniş host izni yok.
