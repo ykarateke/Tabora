@@ -6,9 +6,9 @@ Referans: mevcut ekran görüntüsü (cam kartlar, sakin tipografi, geniş boşl
 
 ```
 Yeni Sekme
- ├─ Üst şerit: [Sayfa sekmeleri…][+]        [Arama kutusu]        [Sağ üst: saat/selam (opsiyonel)]
+ ├─ Üst şerit (tek satır): [Sayfa hapı: sekmeler + ＋]   [Arama hapı: büyüteç · Ara… · motor rozeti]   [boş]
  ├─ İçerik alanı: Gruplar (kartlar) + Widget'lar
- ├─ Sağ alt: [☰ menü] [⚙ ayarlar]
+ ├─ Sağ alt: [☰ menü: Düzenle · Grup ekle · Sayfa ekle · Sayfayı sil] [⚙ ayarlar]; düzenleme açıkken alt ortada 'Bitti' hapı
  ├─ Komut Paleti (kaplama)
  ├─ Ayarlar paneli (yan çekmece / tam ekran)
  ├─ İçe/Dışa aktarma sihirbazı
@@ -19,7 +19,7 @@ Popup: [Sayfaya ekle][Oturumu kaydet][Aç]
 
 ## 2. Yerleşim sistemi
 
-- **Kap genişliği:** maks. 1600 px, kenar boşluğu 24–48 px (duyarlı).
+- **Kap genişliği:** maks. 2000 px, yan boşluk `clamp(20px, 5vw, 108px)`; geniş ekranda 5 sütun. Selamlama/tarih yok (kaldırıldı).
 - **Sütunlar:** 1–8 (varsayılan: genişliğe göre otomatik, kart min. 260 px).
 - **Boşluk ölçeği:** 4 px tabanlı (4, 8, 12, 16, 24, 32, 48).
 - **Kart:** yarıçap 16 px, iç boşluk 16–20 px, başlık 16/600, link 14/500, link satır yüksekliği 32–36 px (dokunmatik ≥ 44 px hedefi için "geniş" yoğunluk).
