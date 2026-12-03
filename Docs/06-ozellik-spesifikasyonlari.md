@@ -74,3 +74,13 @@ Akış: op-log artımlı gönderim → uzaktan paket (şifreli) → alma → HLC
 - **Popup:** mevcut sekmeyi ekle (sayfa+grup seçici, başlık düzenle, etiket), oturumu kaydet, aç/kapat Tabora.
 - **Sağ tık:** "Tabora'ya ekle" (sayfa/bağlantı/seçili metin→not). Varsayılan hedef: son kullanılan grup.
 - **İzin:** `activeTab` + `contextMenus`; geniş host izni yok.
+
+## 11. Ayarlar Menüsü (uygulandı, ilk sürüm)
+Sağ alttaki ⚙ düğmesi sağdan açılan bir ayarlar çekmecesi açar (`Esc`/✕ ile kapanır). Değişiklikler anında uygulanır ve kaydedilir.
+- **Arka plan paletleri:** Mürekkep, Okyanus, Orman, Gün Batımı, Mor Gece, Gül Kurusu. Palet hem CSS renklerini hem Three.js gökyüzü renklerini değiştirir (tek kaynak: `src/palettes.ts`).
+- **Tema:** Otomatik (06:30–17:30 açık, diğer saatler koyu) / Açık / Koyu. Sabit tema seçilirse gökyüzü de hep gündüz ya da hep gece kalır.
+- **Animasyonlu manzara:** kapalıyken Three.js hiç yüklenmez, düz gradyan gösterilir (en az bellek).
+- **Arama motoru:** Google, DuckDuckGo, Brave, Bing.
+- **Veri:** JSON yedek indir/yükle (`format: tabora-export`, `formatVersion: 1`, Docs/05 §5). İçe aktarma doğrulanır, URL'ler yeniden normalize edilir, onay sonrası mevcut veriyi değiştirir.
+- Düzenleme modu artık sekme satırının sağındaki "Düzenle / Bitti" düğmesindedir.
+- Geliştirme kolaylığı: `newtab.html?saat=18.5` ile saat, `#ayarlar` ile açık ayar menüsü önizlenir.

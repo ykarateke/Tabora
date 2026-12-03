@@ -25,7 +25,8 @@ button { cursor: pointer; }
 .tab:hover { color: var(--text); }
 .tab.on { color: var(--text); font-weight: 600; border-bottom-color: var(--sun); }
 .tab.plus { font-size: 18px; line-height: 1; }
-.tab.danger { margin-left: auto; font-size: 13px; }
+.nav-end { margin-left: auto; display: flex; gap: 22px; }
+.tab.danger { font-size: 13px; }
 .tab.danger:hover { color: #c0392b; }
 .rename { outline-offset: 4px; }
 
@@ -57,11 +58,50 @@ input.title { border-bottom-color: var(--mist); }
 .adder input { width: 100%; }
 .card.ghost { background: transparent; border-style: dashed; padding: 14px 12px; }
 
-.fab { position: fixed; right: 24px; bottom: 24px; width: 48px; height: 48px; border-radius: 50%; font-size: 20px; border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transition: transform .15s; }
+.fab { display: grid; place-items: center; color: var(--text); position: fixed; right: 24px; bottom: 24px; width: 48px; height: 48px; border-radius: 50%; font-size: 20px; border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transition: transform .15s; }
 .fab:hover { transform: scale(1.06); }
-.fab.on { background: var(--sun); color: #fff; border-color: transparent; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 600px) { main { padding: 20px 16px 120px; } }
 
 .gl { opacity: 0; transition: opacity .8s ease; }
 .gl.on { opacity: 1; }
+
+.scene.flat { background: linear-gradient(180deg, var(--paper), color-mix(in srgb, var(--paper), var(--land) 55%)); }
+
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .22); z-index: 10; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 11; width: min(380px, 100%); padding: 20px 22px 28px; overflow-y: auto; outline: none;
+  border-left: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  animation: slide-in .22s ease; }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer > header { display: flex; align-items: center; margin-bottom: 8px; }
+.drawer h2 { margin: 0; flex: 1; font: 400 24px/1.2 var(--serif); }
+.drawer h3 { margin: 0 0 10px; font: 400 16px/1.2 var(--serif); }
+.drawer section { padding: 16px 0; border-top: 1px solid var(--line); }
+.hint { margin: 10px 0 0; font-size: 13px; color: var(--text-2); }
+.msg { margin: 10px 0 0; font-size: 13px; color: var(--sun); }
+
+.palettes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pal { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; text-align: left; font-size: 13px; }
+.sw { position: relative; height: 56px; border-radius: 12px; border: 1px solid var(--line); }
+.sw i { position: absolute; top: 9px; right: 11px; width: 14px; height: 14px; border-radius: 50%; }
+.pal.on .sw { outline: 2px solid var(--sun); outline-offset: 2px; }
+.pal.on { font-weight: 600; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg.wrap { flex-wrap: wrap; }
+.seg button { padding: 7px 14px; background: none; border: 0; }
+.seg button.on { background: var(--ink); color: var(--paper); }
+
+.row { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+.row span { flex: 1; }
+.row b { display: block; font-weight: 500; }
+.row small { display: block; margin-top: 2px; color: var(--text-2); font-size: 13px; }
+input[role=switch] { appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 22%, transparent); position: relative; transition: background .15s; cursor: pointer; }
+input[role=switch]::before { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); transition: transform .15s; }
+input[role=switch]:checked { background: var(--sun); }
+input[role=switch]:checked::before { transform: translateX(18px); }
+
+.btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.btns button { padding: 8px 14px; border-radius: 10px; background: none; border: 1px solid var(--line); }
+.btns button:hover, .seg button:hover:not(.on) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }

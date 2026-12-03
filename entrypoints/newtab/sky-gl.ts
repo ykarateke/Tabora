@@ -1,8 +1,10 @@
-import { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer } from 'three';
+import { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
+import { hexToRgb, type Palette } from '../../src/palettes';
 
 // Tek tam ekran shader: gökyüzü, güneş/ay, yıldızlar, 3 katman dağ ve sis. Renkler doğrudan ekran değeri.
 const FRAG = /* glsl */ `
 uniform vec2 R; uniform float H; uniform float T;
+uniform vec3 uDayTop, uDayBot, uNightTop, uNightBot, uGlow, uLandDay, uLandNight, uHazeDay, uHazeNight, uSun, uMoon;
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float noise(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(hash(i),hash(i+1.),f); }
@@ -20,12 +22,12 @@ void main(){
   float t = night ? mod(H+6.,24.)/12. : (H-6.)/12.;
   vec2 body = vec2(.12+.76*t, .26+.26*sin(3.14159*t));
 
-  vec3 top = mix(vec3(.07,.06,.055), vec3(.78,.77,.72), day);
-  vec3 bot = mix(vec3(.22,.19,.17), vec3(.93,.89,.82), day);
+  vec3 top = mix(uNightTop, uDayTop, day);
+  vec3 bot = mix(uNightBot, uDayBot, day);
   vec3 col = mix(bot, top, smoothstep(.2,1.,uv.y));
 
   float tw = exp(-abs(elev)*5.) * exp(-pow(abs(uv.x-body.x)*1.3,2.)*2.) * exp(-uv.y*2.2);
-  col += vec3(.85,.45,.22) * tw * .55;
+  col += uGlow * tw * .55;
 
   vec2 g = floor(uv*vec2(asp,1.)*90.);
   float h = hash2(g);
@@ -34,12 +36,12 @@ void main(){
   col += vec3(.95,.93,.85) * star * (1.-day) * smoothstep(.35,.8,uv.y);
 
   float d = length((uv-body)*vec2(asp,1.));
-  vec3 bodyCol = night ? vec3(.96,.945,.89) : vec3(.851,.514,.247);
+  vec3 bodyCol = night ? uMoon : uSun;
   col += bodyCol * exp(-d*6.) * (night ? .3 : .38);
   col = mix(col, bodyCol, smoothstep(.055,.05,d));
 
-  vec3 land = mix(vec3(.055,.047,.043), vec3(.145,.13,.118), day);
-  vec3 haze = mix(vec3(.42,.384,.345), vec3(.89,.86,.8), day);
+  vec3 land = mix(uLandNight, uLandDay, day);
+  vec3 haze = mix(uHazeNight, uHazeDay, day);
   float x = uv.x*asp;
   for(int i=0;i<3;i++){
     float fi = float(i);
@@ -62,12 +64,21 @@ void main(){
 
 const FRAME_MS = 50; // 20 fps
 
-export function startSky(canvas: HTMLCanvasElement, getHour: () => number): () => void {
+export interface SkyHandle { stop: () => void; setPalette: (p: Palette) => void; redraw: () => void }
+
+export function startSky(canvas: HTMLCanvasElement, getHour: () => number, palette: Palette): SkyHandle {
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
   renderer.setPixelRatio(0.5); // yarı çözünürlük: az bellek/GPU, mürekkep gibi yumuşak kenar
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mat = new ShaderMaterial({
-    uniforms: { R: { value: new Vector2() }, H: { value: 12 }, T: { value: 0 } },
+    uniforms: {
+      R: { value: new Vector2() }, H: { value: 12 }, T: { value: 0 },
+      uDayTop: { value: new Vector3() }, uDayBot: { value: new Vector3() },
+      uNightTop: { value: new Vector3() }, uNightBot: { value: new Vector3() }, uGlow: { value: new Vector3() },
+      uLandDay: { value: new Vector3() }, uLandNight: { value: new Vector3() },
+      uHazeDay: { value: new Vector3() }, uHazeNight: { value: new Vector3() },
+      uSun: { value: new Vector3() }, uMoon: { value: new Vector3() },
+    },
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: FRAG,
     depthTest: false,
@@ -84,6 +95,18 @@ export function startSky(canvas: HTMLCanvasElement, getHour: () => number): () =
     mat.uniforms.T!.value = t;
     renderer.render(scene, cam);
   };
+  // Renkler doğrudan ekran değeri: THREE.Color kullanılmaz (renk yönetimi dönüştürürdü).
+  const setPalette = (p: Palette) => {
+    const set = (k: string, hex: string) => (mat.uniforms[k]!.value as Vector3).set(...hexToRgb(hex));
+    set('uDayTop', p.sky.dayTop); set('uDayBot', p.sky.dayBot);
+    set('uNightTop', p.sky.nightTop); set('uNightBot', p.sky.nightBot); set('uGlow', p.sky.glow);
+    set('uLandDay', p.light.land); set('uLandNight', p.dark.land);
+    set('uHazeDay', p.light.haze); set('uHazeNight', p.dark.haze);
+    set('uSun', p.light.sun); set('uMoon', p.dark.moon);
+    draw(performance.now() / 1000);
+  };
+  setPalette(palette);
+
   const resize = () => {
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.getDrawingBufferSize(mat.uniforms.R!.value);
@@ -113,7 +136,7 @@ export function startSky(canvas: HTMLCanvasElement, getHour: () => number): () =
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', onVis);
 
-  return () => {
+  const stop = () => {
     cancelAnimationFrame(raf);
     clearInterval(slow);
     removeEventListener('resize', resize);
@@ -123,4 +146,5 @@ export function startSky(canvas: HTMLCanvasElement, getHour: () => number): () =
     renderer.dispose();
     renderer.forceContextLoss();
   };
+  return { stop, setPalette, redraw: () => draw(performance.now() / 1000) };
 }

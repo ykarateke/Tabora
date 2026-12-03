@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { loadPages, newPage, savePages } from '../../src/store';
 import { normalizeUrl } from '../../src/url';
 import type { Group, Link, Page } from '../../src/types';
 import { Favicon } from './Favicon';
 import { Sky } from './Sky';
-import { applyTheme, currentHour } from '../../src/time';
+import { currentHour } from '../../src/time';
+import { applyLook, DEFAULTS, ENGINES, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
+import { Settings } from './Settings';
 
-const SEARCH_URL = 'https://www.google.com/search?q=';
 const val = (e: Event) => (e.currentTarget as HTMLInputElement).value;
 
 function greeting(h: number) {
@@ -36,17 +37,22 @@ export function App() {
   const [active, setActive] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [settings, setSettings] = useState<S>(DEFAULTS);
+  const [settingsOpen, setSettingsOpen] = useState(() => location.hash === '#ayarlar');
+  const fab = useRef<HTMLButtonElement>(null);
   const now = new Date();
   const [hour, setHour] = useState(currentHour);
   useEffect(() => {
-    const id = setInterval(() => { const h = currentHour(); setHour(h); applyTheme(h); }, 30_000);
+    const id = setInterval(() => { const h = currentHour(); setHour(h); applyLook(settings, h); }, 30_000);
     return () => clearInterval(id);
-  }, []);
+  }, [settings]);
 
   useEffect(() => {
-    loadPages().then((p) => {
+    Promise.all([loadPages(), loadSettings()]).then(([p, s]) => {
       setPages(p);
       setActive(p[0]!.id);
+      setSettings(s);
+      applyLook(s, currentHour());
       setLoaded(true);
     });
   }, []);
@@ -58,6 +64,22 @@ export function App() {
   const page = pages.find((p) => p.id === active) ?? pages[0]!;
   const empty = page.groups.length === 0;
   const edit = editing || empty;
+
+  const changeSettings = (patch: Partial<S>) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    applyLook(next, currentHour());
+    void saveSettings(next);
+  };
+  const importAll = (p: Page[], s: S) => {
+    setPages(p);
+    setActive(p[0]!.id);
+    changeSettings(s);
+  };
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    fab.current?.focus();
+  };
 
   const patchPage = (fn: (p: Page) => Page) => setPages(pages.map((p) => (p.id === page.id ? fn(p) : p)));
   const patchGroup = (gid: string, fn: (g: Group) => Group) =>
@@ -96,12 +118,12 @@ export function App() {
     const q = String(new FormData(e.currentTarget as HTMLFormElement).get('q') ?? '').trim();
     if (!q) return;
     const direct = !/\s/.test(q) && q.includes('.') ? normalizeUrl(q) : null;
-    location.href = direct ?? SEARCH_URL + encodeURIComponent(q);
+    location.href = direct ?? ENGINES[settings.engine].url + encodeURIComponent(q);
   };
 
   return (
     <>
-      <Sky hour={hour} />
+      <Sky hour={hour} palette={settings.palette} theme={settings.theme} animated={settings.animated} />
       <main>
         <nav class="tabs" aria-label="Sayfalar">
           {pages.map((p) =>
@@ -118,7 +140,10 @@ export function App() {
             ),
           )}
           <button class="tab plus" onClick={addPage} aria-label="Sayfa ekle">+</button>
-          {edit && pages.length > 1 && <button class="tab danger" onClick={deletePage}>Sayfayı sil</button>}
+          <span class="nav-end">
+            {edit && pages.length > 1 && <button class="tab danger" onClick={deletePage}>Sayfayı sil</button>}
+            {!empty && <button class="tab" onClick={() => setEditing(!editing)}>{editing ? 'Bitti' : 'Düzenle'}</button>}
+          </span>
         </nav>
 
         <header class="hero">
@@ -177,9 +202,13 @@ export function App() {
           )}
         </section>
       </main>
-      <button class={edit && !empty ? 'fab on' : 'fab'} onClick={() => setEditing(!editing)} aria-label={editing ? 'Düzenlemeyi bitir' : 'Düzenle'}>
-        {editing ? '✓' : '✎'}
+      <button class="fab" ref={fab} onClick={() => setSettingsOpen(true)} aria-label="Ayarlar">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" />
+          <path d="M19.4 14.9a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.62.8 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09c-.76 0-1.36.41-1.51.87z" />
+        </svg>
       </button>
+      {settingsOpen && <Settings settings={settings} pages={pages} onChange={changeSettings} onImport={importAll} onClose={closeSettings} />}
     </>
   );
 }

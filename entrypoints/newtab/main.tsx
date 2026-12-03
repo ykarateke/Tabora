@@ -1,8 +1,7 @@
 import { render } from 'preact';
 import { App } from './App';
-import { applyTheme, currentHour } from '../../src/time';
+import { bootLook } from '../../src/settings';
 import './style.css';
 
-applyTheme(currentHour());
-
+bootLook();
 render(<App />, document.getElementById('app')!);
