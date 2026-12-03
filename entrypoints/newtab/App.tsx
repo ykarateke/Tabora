@@ -174,6 +174,18 @@ export function App() {
     endDrag();
   };
 
+  // Ekleme kartı yalnızca boş sayfada görünür; sonrasında ekleme ☰ menüsünden yapılır.
+  const addTile =
+    page.items.length === 0 ? (
+      <div class="addtile empty">
+        <p>Burası boş. Bir grup ekleyip linklerini toplamaya başla ya da bir widget seç.</p>
+        <div>
+          <button onClick={addGroup}><Icon name="plus" size={14} /> Grup</button>
+          <button onClick={() => setGallery(true)}><Icon name="plus" size={14} /> Widget</button>
+        </div>
+      </div>
+    ) : null;
+
   const renderItem = (it: Item) =>
     it.kind === 'group' ? (
       <GroupCard
@@ -250,30 +262,14 @@ export function App() {
             render={renderItem}
             onPlace={(id, col, y) => setPages(placeItem(pages, id, page.id, col, y))}
             onAssign={(items) => setItems(() => items)}
-            footer={
-            <div class={page.items.length ? 'addtile' : 'addtile empty'}>
-              {page.items.length === 0 && <p>Burası boş. Bir grup ekleyip linklerini toplamaya başla ya da bir widget seç.</p>}
-              <div>
-                <button onClick={addGroup}><Icon name="plus" size={14} /> Grup</button>
-                <button onClick={() => setGallery(true)}><Icon name="plus" size={14} /> Widget</button>
-              </div>
-            </div>
-            }
+            footer={addTile}
           />
         ) : (
           <Grid
             items={page.items}
             render={renderItem}
             onMoveItem={onMoveItem}
-            footer={
-            <div class={page.items.length ? 'addtile' : 'addtile empty'}>
-              {page.items.length === 0 && <p>Burası boş. Bir grup ekleyip linklerini toplamaya başla ya da bir widget seç.</p>}
-              <div>
-                <button onClick={addGroup}><Icon name="plus" size={14} /> Grup</button>
-                <button onClick={() => setGallery(true)}><Icon name="plus" size={14} /> Widget</button>
-              </div>
-            </div>
-            }
+            footer={addTile}
           />
         )}
       </main>

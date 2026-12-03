@@ -152,8 +152,8 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 .card:hover .grip, .card > header:focus-visible .grip { opacity: .7; }
 .ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
 .ico:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--text); }
-.ico.more { opacity: .85; }
-.card:hover .ico.more, .card:focus-within .ico.more, .ico.more[aria-expanded=true] { opacity: 1; }
+.card > header .ico { opacity: 0; transition: opacity .12s; }
+.card:hover > header .ico, .card:focus-within > header .ico, .card.raised > header .ico { opacity: 1; }
 
 .links { list-style: none; margin: 0; padding: 0; }
 .links li { position: relative; }
