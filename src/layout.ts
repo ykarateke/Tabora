@@ -3,8 +3,9 @@
 import { SIZE_SPAN } from './model';
 import type { Item } from './types';
 
-export const GAP = 20;
-export const SNAP = 20;
+export const COL_W = 290; // kart genişliği (px)
+export const GAP = 16;
+export const SNAP = 8; // serbest yerleşimde y 8 px'e oturur
 const DEFAULT_H = 200;
 
 export interface Placed { col: number; y: number; span: number; h: number }
@@ -54,7 +55,7 @@ export function autoPlace(items: Item[], heights: Record<string, number>, cols: 
       const top = Math.max(...bottoms.slice(c, c + span)) + GAP;
       if (top < bestY) { bestY = top; best = c; }
     }
-    const y = Math.max(0, Math.ceil(bestY / SNAP) * SNAP);
+    const y = Math.max(0, Math.ceil(bestY)); // otomatik yerleşimde yuvarlama yok: kartlar arası tam GAP kalır
     const h = heights[it.id] ?? DEFAULT_H;
     for (let c = best; c < best + span; c++) bottoms[c] = y + h;
     return { ...it, col: best, y };

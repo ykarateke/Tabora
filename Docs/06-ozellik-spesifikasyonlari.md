@@ -110,3 +110,6 @@ Ayarlar → Arka plan: "Görsel yükle" (dosya seç ya da çekmeceye sürükle-b
 - **Serbest yerleşim (varsayılan):** kart ve widget'lar sayfada istenen yere bırakılır (sütun + 20 px'e oturan y). Bırakma sırasında kesik çizgili gölge hedefi gösterir. Çakışan kart aşağı itilir; **kullanıcının istediği konum saklanır, itilmiş konum saklanmaz** (kart küçülürse alttakiler eski yerine döner). Boş alan korunur, sayfa uzar. Klavye: `Alt+←/→` bir sütun, `Alt+↑/↓` 40 px.
 - **Otomatik düzen:** Ayarlar → Düzen → Otomatik; boşluksuz diziliş ve aralara ekleme (eski davranış). Eski veriler ilk açılışta mevcut görünümle serbest konuma çevrilir.
 - **Sınır:** konum sütun sayısına bağlıdır; farklı pencere genişliğinde düzen kıskaçlanır ve gerekirse aşağı itilir, çakışma olmaz.
+
+## 15. Kart ölçüleri (güncelleme)
+Kartlar **290 px sabit genişlikte** sütunlardır (aralarında 16 px); sütun sayısı pencere genişliğine göre belirlenir (1680 px pencerede 5, 1280 px'te 3) ve ızgara ortalanır, üst çubuk aynı genişliğe hizalanır. Kart: 20 px köşe, kalın sans başlık (16 px / 700), link satırı 28 px (16 px / 600), 20 px ikon, sağ üstte hep görünen "+" ve "···". Boyutlar S/M/L = 1/2/3 sütun (290 / 596 / 902 px); tüm widget'lar tek sütunla başlar. Serbest yerleşimde y 8 px'e oturur.

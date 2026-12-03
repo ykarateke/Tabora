@@ -69,8 +69,8 @@ export function applyMode(m: Mode, theme: 'light' | 'dark') {
   set('--text-2', 'color-mix(in srgb, var(--ink) 62%, transparent)');
   set('--line', 'color-mix(in srgb, var(--ink) 13%, transparent)');
   set('--glass', theme === 'light'
-    ? 'color-mix(in srgb, color-mix(in srgb, var(--paper), white 40%) 58%, transparent)'
-    : 'color-mix(in srgb, color-mix(in srgb, var(--paper), black 25%) 58%, transparent)');
+    ? 'color-mix(in srgb, color-mix(in srgb, var(--paper), white 40%) 68%, transparent)'
+    : 'color-mix(in srgb, color-mix(in srgb, var(--paper), black 25%) 66%, transparent)');
   root.dataset.theme = theme;
 }
 

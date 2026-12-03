@@ -2,9 +2,9 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, grab } from '../../src/dnd';
 import { autoPlace, bottomOf, GAP, hasPos, resolve, snapPos, spanOf, type Placed } from '../../src/layout';
+import { useGridMetrics } from './useGrid';
 import type { Item } from '../../src/types';
 
-const COL_MIN = 300;
 const FOOTER_H = 90;
 
 interface Props {
@@ -18,20 +18,11 @@ interface Props {
 // Serbest düzen: öğeler sütun + y konumuna mutlak yerleşir; kart boş bir yere de bırakılabilir, çakışma alta itilir.
 export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
   const el = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(1200);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const [ghost, setGhost] = useState<(Placed & { col: number; y: number }) | null>(null);
   const [lastDropped, setLastDropped] = useState<string | undefined>();
 
-  const cols = Math.max(1, Math.floor((width + GAP) / (COL_MIN + GAP)));
-  const colW = (width - (cols - 1) * GAP) / cols;
-
-  useEffect(() => {
-    const ro = new ResizeObserver(() => setWidth(el.current!.clientWidth));
-    ro.observe(el.current!);
-    setWidth(el.current!.clientWidth);
-    return () => ro.disconnect();
-  }, []);
+  const { wrap, cols, colW, width } = useGridMetrics();
 
   const key = items.map((i) => i.id).join(',');
   useEffect(() => {
@@ -74,10 +65,11 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
   };
 
   return (
+    <div class="free-wrap" ref={wrap}>
     <div
       class="free"
       ref={el}
-      style={{ height: `${height}px` }}
+      style={{ width: `${width}px`, height: `${height}px` }}
       onDragOver={(e) => {
         if (!itemDrag(e)) return;
         const t = target(e);
@@ -110,6 +102,7 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
       })}
       {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP)}px`, top: `${ghost.y}px`, width: `${ghost.span * colW + (ghost.span - 1) * GAP}px`, height: `${ghost.h}px` }} />}
       {footer && <div class="fcell ffooter" style={{ left: '0px', top: `${footerY}px`, width: `${colW}px` }}>{footer}</div>}
+    </div>
     </div>
   );
 }

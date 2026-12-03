@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, inSecondHalf } from '../../src/dnd';
+import { GAP } from '../../src/layout';
 import { SIZE_SPAN } from '../../src/model';
+import { useGridMetrics } from './useGrid';
 import type { Item } from '../../src/types';
 
-const COL_MIN = 300;
-const GAP = 20;
 const ROW = 8;
 
 interface Props {
@@ -18,15 +18,9 @@ interface Props {
 // Masonry gibi boşluksuz ızgara: her öğe ölçülüp satır sayısı (span) verilir; boyut S/M/L = 1/2/3 sütun.
 export function Grid({ items, render, onMoveItem, footer }: Props) {
   const el = useRef<HTMLDivElement>(null);
-  const [cols, setCols] = useState(4);
+  const { wrap, cols, colW, width } = useGridMetrics();
   const [rows, setRows] = useState<Record<string, number>>({});
   const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
-
-  useEffect(() => {
-    const ro = new ResizeObserver(() => setCols(Math.max(1, Math.floor((el.current!.clientWidth + GAP) / (COL_MIN + GAP)))));
-    ro.observe(el.current!);
-    return () => ro.disconnect();
-  }, []);
 
   const key = items.map((i) => i.id).join(',');
   useEffect(() => {
@@ -49,10 +43,11 @@ export function Grid({ items, render, onMoveItem, footer }: Props) {
   const itemDrag = (e: DragEvent) => dragging()?.t === 'item' && (e.preventDefault(), true);
 
   return (
+    <div class="free-wrap" ref={wrap}>
     <div
       class="grid"
       ref={el}
-      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      style={{ width: `${width}px`, gridTemplateColumns: `repeat(${cols}, ${colW}px)` }}
       onDragOver={(e) => { itemDrag(e); }}
       onDrop={(e) => {
         const p = dragging();
@@ -93,6 +88,7 @@ export function Grid({ items, render, onMoveItem, footer }: Props) {
         );
       })}
       {footer && <div class="cell cell-footer" style={{ gridRowEnd: `span ${rows.footer ?? 10}` }}><div class="cell-in" data-id="footer">{footer}</div></div>}
+    </div>
     </div>
   );
 }

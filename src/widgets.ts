@@ -7,11 +7,11 @@ export const WIDGET_TYPES: WidgetType[] = ['clock', 'todo', 'notes', 'pomodoro',
 
 export const WIDGETS: Record<WidgetType, { name: string; desc: string; size: Size; icon: IconName }> = {
   clock: { name: 'Saat ve tarih', desc: 'Büyük saat, tarih ve istediğin saat dilimleri.', size: 'S', icon: 'clock' },
-  todo: { name: 'Yapılacaklar', desc: 'Hızlı görev listesi, işaretle ve sil.', size: 'M', icon: 'checklist' },
-  notes: { name: 'Notlar', desc: 'Kendiliğinden kaydedilen serbest not alanı.', size: 'M', icon: 'notes' },
+  todo: { name: 'Yapılacaklar', desc: 'Hızlı görev listesi, işaretle ve sil.', size: 'S', icon: 'checklist' },
+  notes: { name: 'Notlar', desc: 'Kendiliğinden kaydedilen serbest not alanı.', size: 'S', icon: 'notes' },
   pomodoro: { name: 'Pomodoro', desc: 'Odak ve mola zamanlayıcısı; yenilesen de devam eder.', size: 'S', icon: 'clock-play' },
   countdown: { name: 'Sayaç', desc: 'Bir tarihe ne kadar kaldığını gösterir.', size: 'S', icon: 'hourglass' },
-  weather: { name: 'Hava durumu', desc: 'Şehrin için güncel durum ve 3 günlük tahmin (open-meteo.com).', size: 'M', icon: 'temperature-sun' },
+  weather: { name: 'Hava durumu', desc: 'Şehrin için güncel durum ve 3 günlük tahmin (open-meteo.com).', size: 'S', icon: 'temperature-sun' },
 };
 
 export interface ClockConfig { h24: boolean; seconds: boolean; zones: string[] }
