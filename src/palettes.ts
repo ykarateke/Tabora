@@ -1,4 +1,7 @@
 // Tek kaynak: hem CSS değişkenleri (applyPalette) hem shader renkleri (sky-gl.ts) buradan beslenir.
+import { ensureContrast, hexToRgb as hexToRgb255, hslToRgb, rgbToHex, rgbToHsl, type RGB } from './color';
+import type { ImageLook } from './wallpaper';
+
 export interface Mode { paper: string; ink: string; land: string; haze: string; sun: string; moon: string }
 export interface Palette {
   id: string;
@@ -55,8 +58,9 @@ export const hexToRgb = (hex: string): [number, number, number] => [
   parseInt(hex.slice(5, 7), 16) / 255,
 ];
 
-export function applyPalette(p: Palette, theme: 'light' | 'dark') {
-  const m = p[theme];
+export const applyPalette = (p: Palette, theme: 'light' | 'dark') => applyMode(p[theme], theme);
+
+export function applyMode(m: Mode, theme: 'light' | 'dark') {
   const root = document.documentElement;
   const set = (k: string, v: string) => root.style.setProperty(k, v);
   set('--paper', m.paper); set('--ink', m.ink); set('--land', m.land);
@@ -69,3 +73,20 @@ export function applyPalette(p: Palette, theme: 'light' | 'dark') {
     : 'color-mix(in srgb, color-mix(in srgb, var(--paper), black 25%) 58%, transparent)');
   root.dataset.theme = theme;
 }
+
+// Yüklenen görselden arayüz renkleri: cam tabanı ortalama renkten, metin yüksek kontrastlı, vurgu görselin vurgu rengi.
+export function modeFromImage(look: ImageLook, theme: 'light' | 'dark'): Mode {
+  const avg = cHex(look.avg);
+  const [h, s0] = rgbToHsl(avg);
+  const [hd] = rgbToHsl(cHex(look.dominant));
+  const light = theme === 'light';
+  const paper = hslToRgb([h, Math.min(s0, 0.35), light ? 0.9 : 0.14]);
+  // Cam, görselin üstüne ~%58 opaklıkla biner: kontrastı bu karışık zemine göre hesapla.
+  const glassBg = paper.map((v, i) => v * 0.58 + avg[i]! * 0.42) as RGB;
+  const ink = ensureContrast(hslToRgb([hd, Math.min(s0, 0.3), light ? 0.1 : 0.93]), glassBg, 6);
+  const sun = ensureContrast(cHex(look.accent), glassBg, 3);
+  const x = rgbToHex;
+  return { paper: x(paper), ink: x(ink), land: x(ink), haze: x(paper), sun: x(sun), moon: x(paper) };
+}
+
+const cHex = hexToRgb255;

@@ -84,3 +84,11 @@ Sağ alttaki ⚙ düğmesi sağdan açılan bir ayarlar çekmecesi açar (`Esc`/
 - **Veri:** JSON yedek indir/yükle (`format: tabora-export`, `formatVersion: 1`, Docs/05 §5). İçe aktarma doğrulanır, URL'ler yeniden normalize edilir, onay sonrası mevcut veriyi değiştirir.
 - Düzenleme modu artık sekme satırının sağındaki "Düzenle / Bitti" düğmesindedir.
 - Geliştirme kolaylığı: `newtab.html?saat=18.5` ile saat, `#ayarlar` ile açık ayar menüsü önizlenir.
+
+## 12. Kendi arka plan görselin (uygulandı, ilk sürüm)
+Ayarlar → Arka plan: "Görsel yükle" (dosya seç ya da çekmeceye sürükle-bırak). PNG/JPEG/WebP/AVIF, ≤ 25 MB.
+- **İşleme:** uzun kenar ≤ 2560 px'e küçültülür ve WebP'ye yeniden kodlanır (EXIF/konum verisi silinir). Görsel yalnızca **IndexedDB**'de durur, yeni izin gerekmez.
+- **Renk uyumu:** görselden ortalama renk, baskın renk, vurgu rengi (chroma tabanlı) ve parlaklık çıkarılır. Cam zemini, metin rengi ve vurgu görselden türetilir; metin/cam kontrastı ≥ 6:1, vurgu ≥ 3:1 olacak şekilde ayarlanır. Tema "Otomatik"te görselin parlaklığına göre açık/koyu seçilir.
+- **Ayarlar:** Karartma (0–70 %) ve Bulanıklık (0–20 px) kaydırıcıları; "Kendi görselim" kartı, hazır paletlere dönünce silinmez; "Kaldır" ile silinir.
+- **Hız/bellek:** görsel modunda Three.js hiç yüklenmez. Açılışta küçük bir yer tutucu (24×15) anında boyanır, gerçek görsel yumuşakça biner.
+- **Sınırlar:** tek görsel; görsel yedek dosyasına girmez (yalnızca renk bilgisi girer); IndexedDB temizlenirse "Görsel bulunamadı" uyarısıyla palet manzaraya dönülür.

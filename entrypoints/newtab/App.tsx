@@ -4,6 +4,9 @@ import { normalizeUrl } from '../../src/url';
 import type { Group, Link, Page } from '../../src/types';
 import { Favicon } from './Favicon';
 import { Sky } from './Sky';
+import { Wallpaper } from './Wallpaper';
+import { delBlob, putBlob } from '../../src/blobstore';
+import { processImage } from '../../src/wallpaper';
 import { currentHour } from '../../src/time';
 import { applyLook, DEFAULTS, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
 import { Settings } from './Settings';
@@ -35,6 +38,8 @@ export function App() {
   const [settings, setSettings] = useState<S>(DEFAULTS);
   const [settingsOpen, setSettingsOpen] = useState(() => location.hash === '#ayarlar');
   const fab = useRef<HTMLButtonElement>(null);
+  const [imageVersion, setImageVersion] = useState(0);
+  const [imageMissing, setImageMissing] = useState(false);
   const [hour, setHour] = useState(currentHour);
   useEffect(() => {
     const id = setInterval(() => { const h = currentHour(); setHour(h); applyLook(settings, h); }, 30_000);
@@ -69,6 +74,23 @@ export function App() {
     setPages(p);
     setActive(p[0]!.id);
     changeSettings(s);
+  };
+  // Hata metni döner (Türkçe), başarıda undefined.
+  const uploadImage = async (file: File): Promise<string | undefined> => {
+    try {
+      const { blob, look } = await processImage(file);
+      await putBlob('wallpaper', blob);
+      setImageVersion((v) => v + 1);
+      setImageMissing(false);
+      changeSettings({ bg: 'image', imageLook: look, dim: Math.abs(look.luma - 0.5) > 0.25 ? 0.2 : 0.08 });
+    } catch (e) {
+      return e instanceof Error ? e.message : 'Görsel yüklenemedi.';
+    }
+  };
+  const removeImage = async () => {
+    await delBlob('wallpaper').catch(() => {});
+    setImageMissing(false);
+    changeSettings({ bg: 'palette', imageLook: null });
   };
   const closeSettings = () => {
     setSettingsOpen(false);
@@ -114,7 +136,11 @@ export function App() {
 
   return (
     <>
-      <Sky hour={hour} palette={settings.palette} theme={settings.theme} animated={settings.animated} />
+      {settings.bg === 'image' ? (
+        <Wallpaper version={imageVersion} onMissing={() => { setImageMissing(true); changeSettings({ bg: 'palette' }); }} />
+      ) : (
+        <Sky hour={hour} palette={settings.palette} theme={settings.theme} animated={settings.animated} />
+      )}
       <main>
         <header class="topbar">
           <nav class="pages" aria-label="Sayfalar">
@@ -193,7 +219,7 @@ export function App() {
         </svg>
         </button>
       </div>
-      {settingsOpen && <Settings settings={settings} pages={pages} onChange={changeSettings} onImport={importAll} onClose={closeSettings} />}
+      {settingsOpen && <Settings settings={settings} pages={pages} imageMissing={imageMissing} onChange={changeSettings} onImport={importAll} onUploadImage={uploadImage} onRemoveImage={removeImage} onClose={closeSettings} />}
     </>
   );
 }

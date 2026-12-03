@@ -135,3 +135,19 @@ input.tab.rename { border: 0; outline-offset: 0; font-weight: 600; }
   .topbar { grid-template-columns: 1fr; gap: 12px; margin-bottom: 28px; }
   .searchbar { grid-column: 1; }
 }
+
+/* Kendi görselim */
+html[data-bg='image'] body { background: var(--thumb) center / cover, var(--paper); }
+.scene.img { inset: calc(var(--bgblur) * -2); width: auto; height: auto; background: center / cover no-repeat; filter: blur(var(--bgblur)); opacity: 0; transition: opacity .6s ease; }
+.scene.img.on { opacity: 1; }
+.scene.img::after { content: ''; position: absolute; inset: 0; background: rgba(var(--dimrgb), var(--dim)); }
+
+.drop { margin-top: 12px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; transition: background .12s; }
+.drop.on { background: color-mix(in srgb, var(--sun) 14%, transparent); border-color: var(--sun); }
+.drop .hint { margin-top: 8px; }
+.btns button:disabled { opacity: .5; cursor: default; }
+.sliders { display: grid; gap: 14px; margin-top: 16px; }
+.sliders label { display: grid; gap: 6px; font-size: 13px; }
+.sliders span { display: flex; justify-content: space-between; }
+.sliders b { font-weight: 500; color: var(--text-2); }
+input[type=range] { width: 100%; accent-color: var(--sun); }

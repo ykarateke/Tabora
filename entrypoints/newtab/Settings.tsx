@@ -7,17 +7,32 @@ import type { Page } from '../../src/types';
 interface Props {
   settings: S;
   pages: Page[];
+  imageMissing: boolean;
   onChange: (patch: Partial<S>) => void;
+  onUploadImage: (file: File) => Promise<string | undefined>;
+  onRemoveImage: () => void;
   onImport: (pages: Page[], settings: S) => void;
   onClose: () => void;
 }
 
 const THEMES: [ThemePref, string][] = [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']];
 
-export function Settings({ settings, pages, onChange, onImport, onClose }: Props) {
+export function Settings({ settings, pages, imageMissing, onChange, onImport, onUploadImage, onRemoveImage, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const imgFile = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
+  const [imgMsg, setImgMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState(false);
+
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    setImgMsg('');
+    setImgMsg((await onUploadImage(f)) ?? '');
+    setBusy(false);
+  };
 
   useEffect(() => {
     box.current?.focus();
@@ -61,15 +76,54 @@ export function Settings({ settings, pages, onChange, onImport, onClose }: Props
         <section>
           <h3>Arka plan</h3>
           <div class="palettes">
-            {PALETTES.map((p) => (
-              <button class={p.id === settings.palette ? 'pal on' : 'pal'} aria-pressed={p.id === settings.palette} onClick={() => onChange({ palette: p.id })}>
+            {PALETTES.map((p) => {
+              const on = settings.bg === 'palette' && p.id === settings.palette;
+              return (
+              <button class={on ? 'pal on' : 'pal'} aria-pressed={on} onClick={() => onChange({ palette: p.id, bg: 'palette' })}>
                 <span class="sw" style={{ background: `linear-gradient(135deg, ${p.sky.dayBot}, ${p.sky.dayTop} 46%, ${p.sky.nightBot} 54%, ${p.sky.nightTop})` }}>
                   <i style={{ background: p.light.sun }} />
                 </span>
                 {p.name}
               </button>
-            ))}
+              );
+            })}
+            {settings.imageLook && (
+              <button class={settings.bg === 'image' ? 'pal on' : 'pal'} aria-pressed={settings.bg === 'image'} onClick={() => onChange({ bg: 'image' })}>
+                <span class="sw" style={{ backgroundImage: settings.imageLook.thumb ? `url("${settings.imageLook.thumb}")` : undefined, backgroundColor: settings.imageLook.avg, backgroundSize: 'cover' }}>
+                  <i style={{ background: settings.imageLook.accent }} />
+                </span>
+                Kendi görselim
+              </button>
+            )}
           </div>
+
+          <div
+            class={drag ? 'drop on' : 'drop'}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); void upload(e.dataTransfer?.files?.[0]); }}
+          >
+            <div class="btns">
+              <button disabled={busy} onClick={() => imgFile.current?.click()}>{settings.imageLook ? 'Görseli değiştir' : 'Görsel yükle'}</button>
+              {settings.imageLook && <button disabled={busy} onClick={onRemoveImage}>Kaldır</button>}
+              <input ref={imgFile} type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden onChange={(e) => { const i = e.currentTarget as HTMLInputElement; const f = i.files?.[0]; i.value = ''; void upload(f); }} />
+            </div>
+            <p class="hint">{busy ? 'İşleniyor…' : 'Ya da bir görseli buraya sürükle. Arayüz renkleri görselden türetilir.'}</p>
+          </div>
+          {(imgMsg || imageMissing) && <p class="msg" role="status">{imgMsg || 'Görsel bulunamadı, tekrar yükle.'}</p>}
+
+          {settings.bg === 'image' && (
+            <div class="sliders">
+              <label>
+                <span>Karartma <b>{Math.round(settings.dim * 100)}%</b></span>
+                <input type="range" min="0" max="70" value={Math.round(settings.dim * 100)} onInput={(e) => onChange({ dim: Number((e.currentTarget as HTMLInputElement).value) / 100 })} />
+              </label>
+              <label>
+                <span>Bulanıklık <b>{settings.blur}px</b></span>
+                <input type="range" min="0" max="20" value={settings.blur} onInput={(e) => onChange({ blur: Number((e.currentTarget as HTMLInputElement).value) })} />
+              </label>
+            </div>
+          )}
         </section>
 
         <section>
@@ -79,7 +133,7 @@ export function Settings({ settings, pages, onChange, onImport, onClose }: Props
               <button class={settings.theme === id ? 'on' : ''} aria-pressed={settings.theme === id} onClick={() => onChange({ theme: id })}>{name}</button>
             ))}
           </div>
-          <p class="hint">Otomatik: gündüz açık, gece koyu. Sabit seçersen gökyüzü de hep gündüz ya da hep gece kalır.</p>
+          <p class="hint">Otomatik: gündüz açık, gece koyu (kendi görselinde görselin parlaklığına göre). Sabit seçersen gökyüzü de hep gündüz ya da hep gece kalır.</p>
         </section>
 
         <section>
@@ -108,7 +162,7 @@ export function Settings({ settings, pages, onChange, onImport, onClose }: Props
             <button onClick={() => file.current?.click()}>Yedeği yükle</button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={importData} />
           </div>
-          <p class="hint">Veriler yalnızca bu tarayıcıda durur. Yedek, sayfalarını ve ayarlarını tek dosyada saklar.</p>
+          <p class="hint">Veriler yalnızca bu tarayıcıda durur. Yedek, sayfalarını ve ayarlarını saklar; arka plan görseli yedeğe girmez.</p>
           {msg && <p class="msg" role="status">{msg}</p>}
         </section>
       </div>
