@@ -1,0 +1,115 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { dragging, endDrag, grab } from '../../src/dnd';
+import { autoPlace, bottomOf, GAP, hasPos, resolve, snapPos, spanOf, type Placed } from '../../src/layout';
+import type { Item } from '../../src/types';
+
+const COL_MIN = 300;
+const FOOTER_H = 90;
+
+interface Props {
+  items: Item[];
+  render: (item: Item) => ComponentChildren;
+  onPlace: (id: string, col: number, y: number) => void;
+  onAssign: (items: Item[]) => void; // konumu olmayan öğelere otomatik konum verildi
+  footer?: ComponentChildren;
+}
+
+// Serbest düzen: öğeler sütun + y konumuna mutlak yerleşir; kart boş bir yere de bırakılabilir, çakışma alta itilir.
+export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(1200);
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  const [ghost, setGhost] = useState<(Placed & { col: number; y: number }) | null>(null);
+  const [lastDropped, setLastDropped] = useState<string | undefined>();
+
+  const cols = Math.max(1, Math.floor((width + GAP) / (COL_MIN + GAP)));
+  const colW = (width - (cols - 1) * GAP) / cols;
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => setWidth(el.current!.clientWidth));
+    ro.observe(el.current!);
+    setWidth(el.current!.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  const key = items.map((i) => i.id).join(',');
+  useEffect(() => {
+    const ro = new ResizeObserver((entries) =>
+      setHeights((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const e of entries) {
+          const id = (e.target as HTMLElement).dataset.id!;
+          const h = Math.round(e.target.getBoundingClientRect().height);
+          if (next[id] !== h) { next[id] = h; changed = true; }
+        }
+        return changed ? next : prev;
+      }),
+    );
+    el.current!.querySelectorAll<HTMLElement>('.fcell-in').forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  }, [key]);
+
+  // Konumsuz öğeler: yüksekliği ölçüldükten sonra en kısa sütuna yerleştirilir ve kaydedilir.
+  const missing = items.filter((i) => !hasPos(i));
+  useEffect(() => {
+    if (missing.length && missing.every((i) => heights[i.id] !== undefined)) onAssign(autoPlace(items, heights, cols));
+  }, [missing.length, missing.map((m) => m.id).join(','), Object.keys(heights).length, cols]);
+
+  const placed = useMemo(() => resolve(items, heights, cols, lastDropped), [items, heights, cols, lastDropped]);
+  const bottom = bottomOf(placed);
+  const footerY = bottom + (bottom ? GAP : 0);
+  const height = footerY + FOOTER_H + 240;
+
+  const itemDrag = (e: DragEvent) => dragging()?.t === 'item' && (e.preventDefault(), true);
+  const target = (e: DragEvent) => {
+    const p = dragging();
+    const it = p?.t === 'item' ? items.find((x) => x.id === p.id) : undefined;
+    if (!it) return null;
+    const r = el.current!.getBoundingClientRect();
+    const span = spanOf(it, cols);
+    const pos = snapPos(e.clientX - r.left, e.clientY - r.top, grab(), colW, cols, span);
+    return { it, span, ...pos, h: heights[it.id] ?? 200 };
+  };
+
+  return (
+    <div
+      class="free"
+      ref={el}
+      style={{ height: `${height}px` }}
+      onDragOver={(e) => {
+        if (!itemDrag(e)) return;
+        const t = target(e);
+        if (t) setGhost({ col: t.col, y: t.y, span: t.span, h: t.h });
+      }}
+      onDrop={(e) => {
+        const t = target(e);
+        if (!t) return;
+        e.preventDefault();
+        setLastDropped(t.it.id);
+        onPlace(t.it.id, t.col, t.y);
+        setGhost(null);
+        endDrag();
+      }}
+      onDragLeave={(e) => !el.current?.contains(e.relatedTarget as Node) && setGhost(null)}
+    >
+      {items.map((it) => {
+        const p = placed[it.id];
+        const span = spanOf(it, cols);
+        // Preact 11 sayılara otomatik px eklemez: birimler açıkça yazılır.
+        const w = `${span * colW + (span - 1) * GAP}px`;
+        const style = p
+          ? { left: `${p.col * (colW + GAP)}px`, top: `${p.y}px`, width: w }
+          : { left: '0px', top: '0px', width: w, visibility: 'hidden' as const };
+        return (
+          <div key={it.id} class="fcell" style={style}>
+            <div class="fcell-in" data-id={it.id}>{render(it)}</div>
+          </div>
+        );
+      })}
+      {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP)}px`, top: `${ghost.y}px`, width: `${ghost.span * colW + (ghost.span - 1) * GAP}px`, height: `${ghost.h}px` }} />}
+      {footer && <div class="fcell ffooter" style={{ left: '0px', top: `${footerY}px`, width: `${colW}px` }}>{footer}</div>}
+    </div>
+  );
+}

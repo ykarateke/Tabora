@@ -1,46 +1,45 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { loadPages, newPage, savePages } from '../../src/store';
-import { normalizeUrl } from '../../src/url';
-import type { Group, Link, Page } from '../../src/types';
-import { Favicon } from './Favicon';
-import { Sky } from './Sky';
-import { Wallpaper } from './Wallpaper';
 import { delBlob, putBlob } from '../../src/blobstore';
-import { processImage } from '../../src/wallpaper';
-import { currentHour } from '../../src/time';
+import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
+import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem } from '../../src/model';
 import { applyLook, DEFAULTS, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
-import { Settings } from './Settings';
-import { SearchBar } from './SearchBar';
+import { loadPages, savePages } from '../../src/store';
+import { currentHour } from '../../src/time';
+import type { GroupItem, Item, Page, Size, WidgetItem, WidgetType } from '../../src/types';
+import { processImage } from '../../src/wallpaper';
+import { WIDGETS } from '../../src/widgets';
 import { FabMenu } from './FabMenu';
+import { Icon } from './Icon';
+import { Grid } from './Grid';
+import { FreeGrid } from './FreeGrid';
+import { GroupCard } from './GroupCard';
+import { SearchBar } from './SearchBar';
+import { Settings } from './Settings';
+import { Sky } from './Sky';
+import { Toast } from './Toast';
+import { Wallpaper } from './Wallpaper';
+import { WidgetFrame } from './WidgetFrame';
+import { WidgetGallery } from './WidgetGallery';
+import { WidgetBody } from './widgets/registry';
 
-const val = (e: Event) => (e.currentTarget as HTMLInputElement).value;
-
-function Adder({ placeholder, onAdd, id }: { placeholder: string; onAdd: (v: string) => boolean | void; id?: string }) {
-  const [v, setV] = useState('');
-  return (
-    <form
-      class="adder"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (v.trim() && onAdd(v.trim()) !== false) setV('');
-      }}
-    >
-      <input id={id} value={v} placeholder={placeholder} onInput={(e) => setV(val(e))} onKeyDown={(e) => e.key === 'Escape' && setV('')} />
-    </form>
-  );
-}
+interface UndoToast { label: string; snap: Page[]; active: string; key: number }
 
 export function App() {
   const [pages, setPages] = useState<Page[]>([]);
   const [active, setActive] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [settings, setSettings] = useState<S>(DEFAULTS);
   const [settingsOpen, setSettingsOpen] = useState(() => location.hash === '#ayarlar');
-  const fab = useRef<HTMLButtonElement>(null);
+  const [gallery, setGallery] = useState(() => location.hash === '#galeri');
   const [imageVersion, setImageVersion] = useState(0);
   const [imageMissing, setImageMissing] = useState(false);
+  const [toast, setToast] = useState<UndoToast | null>(null);
+  const [newId, setNewId] = useState<string | null>(null);
+  const [renamingPage, setRenamingPage] = useState<string | null>(null);
+  const fab = useRef<HTMLButtonElement>(null);
+  const tabTimer = useRef(0);
   const [hour, setHour] = useState(currentHour);
+
   useEffect(() => {
     const id = setInterval(() => { const h = currentHour(); setHour(h); applyLook(settings, h); }, 30_000);
     return () => clearInterval(id);
@@ -61,9 +60,8 @@ export function App() {
 
   if (!loaded) return null;
   const page = pages.find((p) => p.id === active) ?? pages[0]!;
-  const empty = page.groups.length === 0;
-  const edit = editing || empty;
 
+  // ---- Ayarlar / arka plan görseli ----
   const changeSettings = (patch: Partial<S>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -75,7 +73,6 @@ export function App() {
     setActive(p[0]!.id);
     changeSettings(s);
   };
-  // Hata metni döner (Türkçe), başarıda undefined.
   const uploadImage = async (file: File): Promise<string | undefined> => {
     try {
       const { blob, look } = await processImage(file);
@@ -97,42 +94,111 @@ export function App() {
     fab.current?.focus();
   };
 
-  const patchPage = (fn: (p: Page) => Page) => setPages(pages.map((p) => (p.id === page.id ? fn(p) : p)));
-  const patchGroup = (gid: string, fn: (g: Group) => Group) =>
-    patchPage((p) => ({ ...p, groups: p.groups.map((g) => (g.id === gid ? fn(g) : g)) }));
-  const patchLink = (g: Group, id: string, fn: (l: Link) => Link) =>
-    patchGroup(g.id, (x) => ({ ...x, links: x.links.map((l) => (l.id === id ? fn(l) : l)) }));
+  // ---- Sayfa ve öğe işlemleri ----
+  const setItems = (fn: (items: Item[]) => Item[]) =>
+    setPages(pages.map((p) => (p.id === page.id ? { ...p, items: fn(p.items) } : p)));
+  // Geri alınabilir yıkıcı işlem: önce anlık görüntü al, sonra uygula.
+  const withUndo = (label: string, next: Page[]) => {
+    setToast({ label, snap: pages, active: page.id, key: Date.now() });
+    setPages(next);
+  };
+  const undo = () => {
+    if (!toast) return;
+    setPages(toast.snap);
+    setActive(toast.snap.some((p) => p.id === toast.active) ? toast.active : toast.snap[0]!.id);
+    setToast(null);
+  };
 
+  const patchItem = <T extends Item>(id: string, patch: Partial<T>, undoLabel?: string) => {
+    const next = pages.map((p) => (p.id === page.id ? { ...p, items: p.items.map((it) => (it.id === id ? ({ ...it, ...patch } as Item) : it)) } : p));
+    if (undoLabel) withUndo(undoLabel, next);
+    else setPages(next);
+  };
+  const deleteItem = (it: Item) =>
+    withUndo(it.kind === 'group' ? 'Grup silindi' : 'Widget silindi', pages.map((p) => (p.id === page.id ? { ...p, items: p.items.filter((x) => x.id !== it.id) } : p)));
+
+  const addGroup = () => {
+    const g = newGroup('Yeni grup');
+    setNewId(g.id);
+    setItems((items) => [...items, g]);
+  };
+  const addWidget = (type: WidgetType) => {
+    setItems((items) => [...items, newWidget(type, WIDGETS[type].size)]);
+    setGallery(false);
+  };
   const addPage = () => {
     const p = newPage('Yeni sayfa');
     setPages([...pages, p]);
     setActive(p.id);
-    setEditing(true);
+    setRenamingPage(p.id);
   };
   const deletePage = () => {
-    if (pages.length < 2 || !confirm(`"${page.name}" sayfası silinsin mi?`)) return;
+    if (pages.length < 2) return;
     const rest = pages.filter((p) => p.id !== page.id);
-    setPages(rest);
+    withUndo('Sayfa silindi', rest);
     setActive(rest[0]!.id);
   };
-  const addGroup = (title: string) =>
-    patchPage((p) => ({ ...p, groups: [...p.groups, { id: crypto.randomUUID(), title, links: [] }] }));
-  const deleteGroup = (g: Group) =>
-    confirm(`"${g.title}" grubu ve içindeki linkler silinsin mi?`) &&
-    patchPage((p) => ({ ...p, groups: p.groups.filter((x) => x.id !== g.id) }));
-  const addLink = (g: Group, raw: string) => {
-    const url = normalizeUrl(raw);
-    if (!url) return false;
-    patchGroup(g.id, (x) => ({
-      ...x,
-      links: [...x.links, { id: crypto.randomUUID(), title: new URL(url).hostname.replace(/^www\./, ''), url }],
-    }));
+
+  const onMoveItem = (id: string, before: string | null) => setPages(moveItem(pages, id, page.id, before));
+  const onMoveLink = (linkId: string, toGroup: string, before: string | null) => setPages(moveLink(pages, linkId, toGroup, before));
+  const free = settings.layout === 'free';
+  // Serbest düzende kart bir sütun / 40 px kayar; otomatik düzende sırası değişir.
+  const nudgeItem = (id: string, axis: 'x' | 'y', dir: -1 | 1) =>
+    free
+      ? setItems((items) => items.map((it) => (it.id === id && it.col !== undefined && it.y !== undefined ? (axis === 'x' ? { ...it, col: Math.max(0, it.col + dir) } : { ...it, y: Math.max(0, it.y + dir * 40) }) : it)))
+      : setItems((items) => nudge(items, id, dir));
+  const toEdge = (id: string, end: boolean) =>
+    free
+      ? setItems((items) => items.map((it) => (it.id === id ? (end ? { ...it, col: undefined, y: undefined } : { ...it, col: 0, y: 0 }) : it)))
+      : setPages(moveItem(pages, id, page.id, end ? null : page.items[0]?.id ?? null));
+  const nudgeLink = (g: GroupItem, id: string, dir: -1 | 1) => patchItem<GroupItem>(g.id, { links: nudge(g.links, id, dir) });
+
+  // ---- Sekmelere sürükle-bırak ----
+  const tabDragOver = (e: DragEvent, id: string) => {
+    const p = dragging();
+    if (!p) return;
+    e.preventDefault();
+    if (p.t !== 'page' && id !== page.id && !tabTimer.current) tabTimer.current = window.setTimeout(() => { setActive(id); tabTimer.current = 0; }, 600);
+  };
+  const tabDrop = (e: DragEvent, id: string) => {
+    const p = dragging();
+    if (!p) return;
+    e.preventDefault();
+    clearTimeout(tabTimer.current);
+    tabTimer.current = 0;
+    if (p.t === 'page') {
+      const idx = pages.findIndex((x) => x.id === id);
+      setPages(movePage(pages, p.id, inSecondHalf(e, e.currentTarget as HTMLElement, 'x') ? pages[idx + 1]?.id ?? null : id));
+    } else if (p.t === 'link') setPages(moveLinkToPage(pages, p.id, id));
+    else setPages(moveItem(pages, p.id, id, null));
+    endDrag();
   };
 
-  const startAddGroup = () => {
-    setEditing(true);
-    setTimeout(() => document.getElementById('new-group')?.focus(), 60);
-  };
+  const renderItem = (it: Item) =>
+    it.kind === 'group' ? (
+      <GroupCard
+        group={it}
+        autoEdit={it.id === newId}
+        onChange={(patch, label) => patchItem<GroupItem>(it.id, patch, label)}
+        onDelete={() => deleteItem(it)}
+        onMoveLink={onMoveLink}
+        onNudgeLink={(id, dir) => nudgeLink(it, id, dir)}
+        onNudgeItem={(axis, dir) => nudgeItem(it.id, axis, dir)}
+        onFirst={() => toEdge(it.id, false)}
+        onLast={() => toEdge(it.id, true)}
+      />
+    ) : (
+      <WidgetFrame
+        item={it}
+        onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size })}
+        onDelete={() => deleteItem(it)}
+        onNudge={(axis, dir) => nudgeItem(it.id, axis, dir)}
+        onFirst={() => toEdge(it.id, false)}
+        onLast={() => toEdge(it.id, true)}
+      >
+        <WidgetBody type={it.type} config={it.config} onConfig={(config) => patchItem<WidgetItem>(it.id, { config })} />
+      </WidgetFrame>
+    );
 
   return (
     <>
@@ -145,16 +211,32 @@ export function App() {
         <header class="topbar">
           <nav class="pages" aria-label="Sayfalar">
             {pages.map((p) =>
-              p.id === page.id && edit ? (
+              renamingPage === p.id ? (
                 <input
                   class="tab on rename"
+                  autofocus
                   value={p.name}
                   size={Math.max(p.name.length, 4)}
-                  onInput={(e) => patchPage((x) => ({ ...x, name: val(e) }))}
                   aria-label="Sayfa adı"
+                  onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}
+                  onInput={(e) => setPages(pages.map((x) => (x.id === p.id ? { ...x, name: (e.currentTarget as HTMLInputElement).value } : x)))}
+                  onBlur={(e) => { if (!(e.currentTarget as HTMLInputElement).value.trim()) setPages(pages.map((x) => (x.id === p.id ? { ...x, name: 'Sayfa' } : x))); setRenamingPage(null); }}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && (e.currentTarget as HTMLInputElement).blur()}
                 />
               ) : (
-                <button class={p.id === page.id ? 'tab on' : 'tab'} onClick={() => setActive(p.id)}>{p.name}</button>
+                <button
+                  class={p.id === page.id ? 'tab on' : 'tab'}
+                  draggable
+                  onClick={() => setActive(p.id)}
+                  onDblClick={() => { setActive(p.id); setRenamingPage(p.id); }}
+                  onDragStart={(e) => startDrag(e, { t: 'page', id: p.id })}
+                  onDragEnd={endDrag}
+                  onDragOver={(e) => tabDragOver(e, p.id)}
+                  onDragLeave={() => { clearTimeout(tabTimer.current); tabTimer.current = 0; }}
+                  onDrop={(e) => tabDrop(e, p.id)}
+                >
+                  {p.name}
+                </button>
               ),
             )}
             <button class="tab plus" onClick={addPage} aria-label="Sayfa ekle">+</button>
@@ -162,63 +244,56 @@ export function App() {
           <SearchBar pages={pages} engine={settings.engine} onEngine={(engine) => changeSettings({ engine })} />
         </header>
 
-        <section class="groups">
-          {page.groups.map((g) => (
-            <article class="card">
-              <header>
-                {edit ? (
-                  <input class="title" value={g.title} onInput={(e) => patchGroup(g.id, (x) => ({ ...x, title: val(e) }))} aria-label="Grup adı" />
-                ) : (
-                  <h2>{g.title}</h2>
-                )}
-                {edit && <button class="x" onClick={() => deleteGroup(g)} aria-label="Grubu sil">✕</button>}
-              </header>
-              <ul>
-                {g.links.map((l) => (
-                  <li>
-                    {edit ? (
-                      <div class="link-edit">
-                        <input value={l.title} onInput={(e) => patchLink(g, l.id, (k) => ({ ...k, title: val(e) }))} aria-label="Link başlığı" />
-                        <input
-                          class="url"
-                          value={l.url}
-                          aria-label="Link adresi"
-                          onChange={(e) => {
-                            const u = normalizeUrl(val(e));
-                            if (u) patchLink(g, l.id, (k) => ({ ...k, url: u }));
-                            else (e.currentTarget as HTMLInputElement).value = l.url;
-                          }}
-                        />
-                        <button class="x" onClick={() => patchGroup(g.id, (x) => ({ ...x, links: x.links.filter((k) => k.id !== l.id) }))} aria-label="Linki sil">✕</button>
-                      </div>
-                    ) : (
-                      <a href={l.url}>
-                        <Favicon url={l.url} title={l.title} />
-                        <span>{l.title}</span>
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {edit && <Adder placeholder="Link yapıştır, Enter" onAdd={(v) => addLink(g, v)} />}
-            </article>
-          ))}
-          {edit && (
-            <article class="card ghost">
-              <Adder id="new-group" placeholder={empty ? 'İlk grubunu adlandır, Enter' : 'Yeni grup adı, Enter'} onAdd={addGroup} />
-            </article>
-          )}
-        </section>
+        {free ? (
+          <FreeGrid
+            items={page.items}
+            render={renderItem}
+            onPlace={(id, col, y) => setPages(placeItem(pages, id, page.id, col, y))}
+            onAssign={(items) => setItems(() => items)}
+            footer={
+            <div class={page.items.length ? 'addtile' : 'addtile empty'}>
+              {page.items.length === 0 && <p>Burası boş. Bir grup ekleyip linklerini toplamaya başla ya da bir widget seç.</p>}
+              <div>
+                <button onClick={addGroup}><Icon name="plus" size={14} /> Grup</button>
+                <button onClick={() => setGallery(true)}><Icon name="plus" size={14} /> Widget</button>
+              </div>
+            </div>
+            }
+          />
+        ) : (
+          <Grid
+            items={page.items}
+            render={renderItem}
+            onMoveItem={onMoveItem}
+            footer={
+            <div class={page.items.length ? 'addtile' : 'addtile empty'}>
+              {page.items.length === 0 && <p>Burası boş. Bir grup ekleyip linklerini toplamaya başla ya da bir widget seç.</p>}
+              <div>
+                <button onClick={addGroup}><Icon name="plus" size={14} /> Grup</button>
+                <button onClick={() => setGallery(true)}><Icon name="plus" size={14} /> Widget</button>
+              </div>
+            </div>
+            }
+          />
+        )}
       </main>
+
+      {toast && <Toast key={toast.key} label={toast.label} onUndo={undo} onClose={() => setToast(null)} />}
+
       <div class="fabs">
-        <FabMenu editing={editing} canDeletePage={pages.length > 1} onToggleEdit={() => setEditing(!editing)} onAddGroup={startAddGroup} onAddPage={addPage} onDeletePage={deletePage} />
+        <FabMenu
+          canDeletePage={pages.length > 1}
+          onAddGroup={addGroup}
+          onAddWidget={() => setGallery(true)}
+          onAddPage={addPage}
+          onRenamePage={() => setRenamingPage(page.id)}
+          onDeletePage={deletePage}
+        />
         <button class="fab" ref={fab} onClick={() => setSettingsOpen(true)} aria-label="Ayarlar">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3.2" />
-          <path d="M19.4 14.9a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.62.8 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09c-.76 0-1.36.41-1.51.87z" />
-        </svg>
+          <Icon name="settings" size={22} />
         </button>
       </div>
+      {gallery && <WidgetGallery onAdd={addWidget} onClose={() => setGallery(false)} />}
       {settingsOpen && <Settings settings={settings} pages={pages} imageMissing={imageMissing} onChange={changeSettings} onImport={importAll} onUploadImage={uploadImage} onRemoveImage={removeImage} onClose={closeSettings} />}
     </>
   );

@@ -21,6 +21,9 @@ importers:
       '@preact/preset-vite':
         specifier: ^2.10.6
         version: 2.10.6(@babel/core@7.29.17)(preact@11.2.0)(vite@8.4.1(jiti@2.7.0))
+      '@tabler/icons':
+        specifier: ^3.55.0
+        version: 3.55.0
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
@@ -302,6 +305,9 @@ packages:
     peerDependenciesMeta:
       rollup:
         optional: true
+
+  '@tabler/icons@3.55.0':
+    resolution: {integrity: sha512-ngGMQcduaI9os/6YY7tcWaJamGBNSwZXdpPtfuqw+zV42//tb1JFMZNqJoFeXnLQU9EwHqX9UfR9vxUodNKZkg==}
 
   '@topcli/prompts@4.0.0':
     resolution: {integrity: sha512-kkKYPb4k/6kRdnESt77B5vJrrYnYHIYczwv0P1c+tfN/IWEx3KZeKEHoUq7sImIyBEXWdA2uakIroD9pmRJziQ==}
@@ -1431,6 +1437,8 @@ snapshots:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
       picomatch: 4.0.7
+
+  '@tabler/icons@3.55.0': {}
 
   '@topcli/prompts@4.0.0': {}
 

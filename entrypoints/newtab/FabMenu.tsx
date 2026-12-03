@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Icon } from './Icon';
 
 interface Props {
-  editing: boolean;
   canDeletePage: boolean;
-  onToggleEdit: () => void;
   onAddGroup: () => void;
+  onAddWidget: () => void;
   onAddPage: () => void;
+  onRenamePage: () => void;
   onDeletePage: () => void;
 }
 
-// Sağ alttaki ☰ menüsü + düzenleme açıkken alttaki "Bitti" hapı.
-export function FabMenu({ editing, canDeletePage, onToggleEdit, onAddGroup, onAddPage, onDeletePage }: Props) {
+// Sağ alttaki menü düğmesi: ekleme ve sayfa işlemleri (düzenle modu yok; kartlardaki kontroller her zaman hazır).
+export function FabMenu({ canDeletePage, onAddGroup, onAddWidget, onAddPage, onRenamePage, onDeletePage }: Props) {
   const [open, setOpen] = useState(() => location.hash === '#menu');
   const box = useRef<HTMLDivElement>(null);
 
@@ -29,28 +30,19 @@ export function FabMenu({ editing, canDeletePage, onToggleEdit, onAddGroup, onAd
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
 
   return (
-    <>
-      <div class="menu-wrap" ref={box}>
-        {open && (
-          <ul class="pop" role="menu">
-            <li role="none"><button role="menuitem" onClick={run(onToggleEdit)}>{editing ? 'Düzenlemeyi bitir' : 'Düzenle'}</button></li>
-            <li role="none"><button role="menuitem" onClick={run(onAddGroup)}>Grup ekle</button></li>
-            <li role="none"><button role="menuitem" onClick={run(onAddPage)}>Sayfa ekle</button></li>
-            {canDeletePage && <li role="none"><button role="menuitem" class="danger" onClick={run(onDeletePage)}>Sayfayı sil</button></li>}
-          </ul>
-        )}
-        <button class="fab" aria-label="Menü" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </div>
-      {editing && (
-        <div class="editbar" role="status">
-          Düzenleniyor
-          <button onClick={onToggleEdit}>Bitti</button>
-        </div>
+    <div class="menu-wrap" ref={box}>
+      {open && (
+        <ul class="pop" role="menu">
+          <li role="none"><button role="menuitem" onClick={run(onAddGroup)}>Grup ekle</button></li>
+          <li role="none"><button role="menuitem" onClick={run(onAddWidget)}>Widget ekle</button></li>
+          <li role="none"><button role="menuitem" onClick={run(onAddPage)}>Sayfa ekle</button></li>
+          <li role="none"><button role="menuitem" onClick={run(onRenamePage)}>Sayfayı yeniden adlandır</button></li>
+          {canDeletePage && <li role="none"><button role="menuitem" class="danger" onClick={run(onDeletePage)}>Sayfayı sil</button></li>}
+        </ul>
       )}
-    </>
+      <button class="fab" aria-label="Menü" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="menu-2" size={20} />
+      </button>
+    </div>
   );
 }

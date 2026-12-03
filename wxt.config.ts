@@ -1,8 +1,27 @@
 import { defineConfig } from 'wxt';
 import preact from '@preact/preset-vite';
+import { readFileSync } from 'node:fs';
+
+// `?raw` SVG'lerden yalnızca çizim işaretlemesini gömer (kabuk, başlık ve sınıf adları paketi şişirmesin).
+const svgInner = {
+  name: 'svg-inner',
+  enforce: 'pre' as const,
+  load(id: string) {
+    const [file, query] = id.split('?');
+    if (query !== 'raw' || !file?.endsWith('.svg')) return null;
+    const inner = readFileSync(file, 'utf8')
+      .replace(/^[\s\S]*?<svg[^>]*>/, '')
+      .replace(/<\/svg>\s*$/, '')
+      .replace(/<title>[\s\S]*?<\/title>/, '')
+      .replace(/<path stroke="none"[^>]*\/>/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return `export default ${JSON.stringify(inner)}`;
+  },
+};
 
 export default defineConfig({
-  vite: () => ({ plugins: [preact()] }),
+  vite: () => ({ plugins: [svgInner, preact()] }),
   manifest: {
     name: 'Tabora',
     description: 'Yeni sekmeyi kişisel başlangıç sayfasına çevir.',

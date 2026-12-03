@@ -3,6 +3,7 @@ import { buildExport, parseImport } from '../../src/backup';
 import { PALETTES } from '../../src/palettes';
 import { ENGINES, type EngineId, type Settings as S, type ThemePref } from '../../src/settings';
 import type { Page } from '../../src/types';
+import { Icon } from './Icon';
 
 interface Props {
   settings: S;
@@ -58,7 +59,7 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
     if (!f) return;
     const res = parseImport(await f.text());
     if (typeof res === 'string') return setMsg(res);
-    const links = res.pages.reduce((n, p) => n + p.groups.reduce((m, g) => m + g.links.length, 0), 0);
+    const links = res.pages.reduce((n, p) => n + p.items.reduce((m, g) => m + (g.kind === 'group' ? g.links.length : 0), 0), 0);
     if (!confirm(`Mevcut sayfaların yerine ${res.pages.length} sayfa, ${links} link yüklensin mi? Bu işlem geri alınamaz.`)) return;
     onImport(res.pages, res.settings);
     setMsg('Yedek yüklendi.');
@@ -70,7 +71,7 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
       <div class="drawer" role="dialog" aria-modal="true" aria-label="Ayarlar" tabIndex={-1} ref={box}>
         <header>
           <h2>Ayarlar</h2>
-          <button class="x" onClick={onClose} aria-label="Kapat">✕</button>
+          <button class="x" onClick={onClose} aria-label="Kapat"><Icon name="x" size={16} /></button>
         </header>
 
         <section>
@@ -147,10 +148,19 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
         </section>
 
         <section>
+          <h3>Düzen</h3>
+          <div class="seg" role="group" aria-label="Düzen">
+            <button class={settings.layout === 'free' ? 'on' : ''} aria-pressed={settings.layout === 'free'} onClick={() => onChange({ layout: 'free' })}>Serbest</button>
+            <button class={settings.layout === 'auto' ? 'on' : ''} aria-pressed={settings.layout === 'auto'} onClick={() => onChange({ layout: 'auto' })}>Otomatik</button>
+          </div>
+          <p class="hint">Serbest: kartları sayfada istediğin yere bırak, çakışanlar aşağı itilir. Otomatik: kartlar boşluksuz dizilir, sürükleyince sıraları değişir.</p>
+        </section>
+
+        <section>
           <h3>Arama motoru</h3>
           <div class="seg wrap" role="group" aria-label="Arama motoru">
             {(Object.keys(ENGINES) as EngineId[]).map((id) => (
-              <button class={settings.engine === id ? 'on' : ''} aria-pressed={settings.engine === id} onClick={() => onChange({ engine: id })}>{ENGINES[id].name}</button>
+              <button class={settings.engine === id ? 'on' : ''} aria-pressed={settings.engine === id} onClick={() => onChange({ engine: id })}><Icon name={ENGINES[id].icon} size={15} />{ENGINES[id].name}</button>
             ))}
           </div>
         </section>

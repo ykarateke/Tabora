@@ -1,0 +1,71 @@
+// Serbest düzen: saf yerleşim mantığı. Kullanıcının istediği konum (col, y) saklanır; çakışmalar yalnızca
+// çizimde aşağı itilir (itilmiş konum kaydedilmez), böylece bir kart küçülünce alttakiler eski yerine döner.
+import { SIZE_SPAN } from './model';
+import type { Item } from './types';
+
+export const GAP = 20;
+export const SNAP = 20;
+const DEFAULT_H = 200;
+
+export interface Placed { col: number; y: number; span: number; h: number }
+
+export const spanOf = (it: Item, cols: number) => Math.min(SIZE_SPAN[it.size], cols);
+export const hasPos = (it: Item) => it.col !== undefined && it.y !== undefined;
+
+const overlapsCols = (a: Placed, b: Placed) => a.col < b.col + b.span && b.col < a.col + a.span;
+
+// Konumlu öğeleri çakışmasız yerleştirir. Öncelikli öğe (az önce bırakılan) kendi yerinde kalır, diğerleri itilir.
+export function resolve(items: Item[], heights: Record<string, number>, cols: number, priorityId?: string): Record<string, Placed> {
+  const out: Record<string, Placed> = {};
+  const order = items
+    .map((it, i) => ({ it, i }))
+    .filter(({ it }) => hasPos(it))
+    .sort((a, b) => (a.it.id === priorityId ? -1 : b.it.id === priorityId ? 1 : a.it.y! - b.it.y! || a.it.col! - b.it.col! || a.i - b.i));
+
+  const placed: Placed[] = [];
+  for (const { it } of order) {
+    const span = spanOf(it, cols);
+    const r: Placed = { col: Math.max(0, Math.min(it.col!, cols - span)), y: Math.max(0, it.y!), span, h: heights[it.id] ?? DEFAULT_H };
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const p of placed) {
+        if (overlapsCols(r, p) && r.y < p.y + p.h + GAP && r.y + r.h + GAP > p.y) {
+          r.y = p.y + p.h + GAP;
+          moved = true;
+        }
+      }
+    }
+    placed.push(r);
+    out[it.id] = r;
+  }
+  return out;
+}
+
+// Konumu olmayan öğeleri (yeni eklenen, sayfa değiştiren, eski veri) en kısa sütunun altına koyar.
+export function autoPlace(items: Item[], heights: Record<string, number>, cols: number): Item[] {
+  const bottoms = Array<number>(cols).fill(-GAP);
+  for (const r of Object.values(resolve(items, heights, cols))) for (let c = r.col; c < r.col + r.span; c++) bottoms[c] = Math.max(bottoms[c]!, r.y + r.h);
+
+  return items.map((it) => {
+    if (hasPos(it)) return it;
+    const span = spanOf(it, cols);
+    let best = 0, bestY = Infinity;
+    for (let c = 0; c + span <= cols; c++) {
+      const top = Math.max(...bottoms.slice(c, c + span)) + GAP;
+      if (top < bestY) { bestY = top; best = c; }
+    }
+    const y = Math.max(0, Math.ceil(bestY / SNAP) * SNAP);
+    const h = heights[it.id] ?? DEFAULT_H;
+    for (let c = best; c < best + span; c++) bottoms[c] = y + h;
+    return { ...it, col: best, y };
+  });
+}
+
+// İşaretçi konumundan (kapın içinde, px) en yakın sütun ve 20 px'e oturan y.
+export function snapPos(px: number, py: number, grab: { dx: number; dy: number }, colW: number, cols: number, span: number): { col: number; y: number } {
+  const col = Math.max(0, Math.min(cols - span, Math.round((px - grab.dx) / (colW + GAP))));
+  const y = Math.max(0, Math.round((py - grab.dy) / SNAP) * SNAP);
+  return { col, y };
+}
+
+export const bottomOf = (placed: Record<string, Placed>) => Object.values(placed).reduce((m, r) => Math.max(m, r.y + r.h), 0);

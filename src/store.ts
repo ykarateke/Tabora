@@ -1,6 +1,5 @@
+import { isLegacy, newPage, sanitizePages } from './model';
 import type { Page } from './types';
-
-export const newPage = (name: string): Page => ({ id: crypto.randomUUID(), name, groups: [] });
 
 // shortcut: storage.local (10 MB), IndexedDB'ye geçiş Faz 1'de (Docs/05); çoklu sekme senkronu yok.
 // Eklenti dışında (önizleme) localStorage'a düşer.
@@ -19,10 +18,12 @@ export async function write(key: string, value: unknown) {
   else localStorage.setItem(key, JSON.stringify(value));
 }
 
-// Docs/05: her zaman en az bir sayfa var; ilk açılışta boş "Anasayfa".
+// Docs/05: her zaman en az bir sayfa var. Eski veri (groups) bir kez yedeklenip items'a çevrilir.
 export async function loadPages(): Promise<Page[]> {
-  const pages = await read<Page[]>('pages');
-  return pages?.length ? pages : [newPage('Anasayfa')];
+  const raw = await read<unknown>('pages');
+  if (isLegacy(raw) && (await read('pages:v1-yedek')) === undefined) await write('pages:v1-yedek', raw);
+  const pages = sanitizePages(raw);
+  return pages.length ? pages : [newPage('Anasayfa')];
 }
 
 export const savePages = (pages: Page[]) => write('pages', pages);

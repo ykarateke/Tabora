@@ -84,3 +84,6 @@ Sağ alt ⚙ → sağdan açılan çekmece (≥ 900 px) / tam ekran (küçük). 
 - Depolama kota/bozulma → bilgilendirici banner + yedekten kurtarma önerisi.
 - Eklenti güncellendi → "Yenilikler" kısa kart (kapatılabilir, tekrar gösterilmez).
 - Gizli pencere → eklenti newtab override edilmez (tarayıcı varsayılanı); bu nedenle özel UX yok, yalnızca SSS notu.
+
+## 10. Güncelleme: ızgara ve düzenleme akışı
+Kartlar S/M/L (1/2/3 sütun) boyutundadır ve sürükle-bırakla yönetilir; global düzenleme modu yoktur. Kontroller hover'da belirir, silmeler geri alınabilir (Doküman 06 §13). Sağ alt ☰ menüsü: Grup ekle, Widget ekle, Sayfa ekle, Sayfayı yeniden adlandır, Sayfayı sil.

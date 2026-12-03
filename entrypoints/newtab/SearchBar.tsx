@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ENGINES, type EngineId } from '../../src/settings';
 import { normalizeUrl } from '../../src/url';
-import type { Page } from '../../src/types';
+import type { LinkIcon, Page } from '../../src/types';
 import { Favicon } from './Favicon';
+import { Icon } from './Icon';
 
 const tr = (s: string) => s.toLocaleLowerCase('tr');
-const BADGE: Record<EngineId, string> = { google: 'G', duckduckgo: 'D', brave: 'Br', bing: 'Bi' };
 
-interface Hit { id: string; title: string; url: string; group: string }
+interface Hit { id: string; title: string; url: string; group: string; icon?: LinkIcon }
 
 // shortcut: basit alt-dize eşleşmesi (bulanık arama değil); Faz 2'de komut paleti (Docs F-22).
 function find(pages: Page[], q: string): Hit[] {
@@ -15,12 +15,13 @@ function find(pages: Page[], q: string): Hit[] {
   if (!n) return [];
   const scored: [number, Hit][] = [];
   for (const p of pages)
-    for (const g of p.groups)
-      for (const l of g.links) {
-        const t = tr(l.title);
-        const s = t.startsWith(n) ? 0 : t.includes(n) ? 1 : tr(l.url).includes(n) ? 2 : -1;
-        if (s >= 0) scored.push([s, { id: l.id, title: l.title, url: l.url, group: g.title }]);
-      }
+    for (const g of p.items)
+      if (g.kind === 'group')
+        for (const l of g.links) {
+          const t = tr(l.title);
+          const s = t.startsWith(n) ? 0 : t.includes(n) ? 1 : tr(l.url).includes(n) || tr(l.desc ?? '').includes(n) ? 2 : -1;
+          if (s >= 0) scored.push([s, { id: l.id, title: l.title, url: l.url, group: g.title, icon: l.icon }]);
+        }
   return scored.sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]);
 }
 
@@ -82,9 +83,7 @@ export function SearchBar({ pages, engine, onEngine }: Props) {
   return (
     <div class="searchbar" ref={box}>
       <form class="pill" onSubmit={(e) => { e.preventDefault(); go(sel); }}>
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-        </svg>
+        <Icon name="search" size={17} />
         <input
           ref={input}
           value={q}
@@ -101,7 +100,7 @@ export function SearchBar({ pages, engine, onEngine }: Props) {
           onKeyDown={onKey}
         />
         <button type="button" class="eng" aria-label={`Arama motoru: ${ENGINES[engine].name}`} aria-haspopup="menu" aria-expanded={engOpen} onClick={() => setEngOpen(!engOpen)}>
-          {BADGE[engine]}
+          <Icon name={ENGINES[engine].icon} size={17} />
         </button>
       </form>
 
@@ -110,6 +109,7 @@ export function SearchBar({ pages, engine, onEngine }: Props) {
           {(Object.keys(ENGINES) as EngineId[]).map((id) => (
             <li role="none">
               <button role="menuitemradio" aria-checked={id === engine} onClick={() => { onEngine(id); setEngOpen(false); input.current?.focus(); }}>
+                <Icon name={ENGINES[id].icon} size={16} />
                 {ENGINES[id].name}
               </button>
             </li>
@@ -121,7 +121,7 @@ export function SearchBar({ pages, engine, onEngine }: Props) {
         <ul class="pop results" id="search-list" role="listbox">
           {hits.map((h, i) => (
             <li id={`s-${i}`} role="option" aria-selected={sel === i} class={sel === i ? 'on' : ''} onMouseEnter={() => setSel(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => go(i)}>
-              <Favicon url={h.url} title={h.title} />
+              <Favicon url={h.url} title={h.title} icon={h.icon} />
               <span class="t">{h.title}</span>
               <small>{h.group}</small>
             </li>

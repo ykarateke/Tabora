@@ -92,3 +92,21 @@ Ayarlar → Arka plan: "Görsel yükle" (dosya seç ya da çekmeceye sürükle-b
 - **Ayarlar:** Karartma (0–70 %) ve Bulanıklık (0–20 px) kaydırıcıları; "Kendi görselim" kartı, hazır paletlere dönünce silinmez; "Kaldır" ile silinir.
 - **Hız/bellek:** görsel modunda Three.js hiç yüklenmez. Açılışta küçük bir yer tutucu (24×15) anında boyanır, gerçek görsel yumuşakça biner.
 - **Sınırlar:** tek görsel; görsel yedek dosyasına girmez (yalnızca renk bilgisi girer); IndexedDB temizlenirse "Görsel bulunamadı" uyarısıyla palet manzaraya dönülür.
+
+## 13. Izgara, sürükle-bırak, link formu ve widget galerisi (uygulandı, ilk sürüm)
+**Düzenleme modeli:** Global "Düzenle" modu kaldırıldı. Kontroller kartlarda hep hazır (hover'da belirir, klavyeyle erişilir). Silmeler `confirm()` yerine anında uygulanır ve 6 sn'lik "Geri al" bildirimi verir (grup, link, widget, sayfa).
+- **Izgara:** sayfa = sıralı öğe listesi (grup ya da widget). Boyut S/M/L = 1/2/3 sütun; sütun sayısı genişliğe göre (≥ 300 px/sütun). Masonry gibi boşluksuz yerleşim `ResizeObserver` ile satır ölçülerek yapılır. Eski veriler "Küçük" (1 sütun) olarak taşınır.
+- **Grup kartı:** başlık (çift tık = yeniden adlandır), her zaman görünür **＋**, hover'da **⋯** menüsü (yeniden adlandır, Liste/Karo, boyut, başa/sona al, sil). Görünüm grup başına: Liste (ikon + ad + soluk açıklama) ya da Karo (büyük ikon + ad).
+- **＋ link formu (kartın içinde açılır):** Adres, Ad (adres yazılınca otomatik dolar, elle değiştirilebilir), Açıklama, İkon (Otomatik favicon / Emoji / kendi görselin → 96×96 WebP). Enter ekler, Ctrl/Cmd+Enter ekleyip yenisini açar, Esc iptal. Aynı form düzenleme için de açılır (✎). `javascript:`/`data:` adresleri reddedilir.
+- **Sürükle-bırak (yerel HTML5):** link (aynı grupta sırala, başka gruba taşı), kart/widget (ızgarada sırala), sayfa sekmesi (sırala). Linki ya da kartı bir **sayfa sekmesine bırakınca** o sayfaya taşınır (sekme üstünde 600 ms beklenirse sekme açılır). Dokunmatik desteklenmez.
+- **Klavye:** kart başlığında `Alt+←/→/↑/↓` kartı, link üzerinde `Alt+↑/↓` linki taşır.
+- **Widget galerisi:** ☰ menüsü ya da ızgaradaki "＋ Widget". Altı widget: Saat ve tarih (12/24 s, saniye, ek saat dilimleri), Yapılacaklar, Notlar (düz metin, 20 KB), Pomodoro (bitiş zamanı saklanır, yenilemede devam eder), Sayaç (hedef tarihe kalan), Hava durumu (Open-Meteo; şehir adı open-meteo.com'a gider, ilk eklemede gizlilik notu, 30 dk önbellek, konum izni istenmez). Her widget ayrı parçada yüklenir. Yeni widget = `src/widgets.ts` meta + `entrypoints/newtab/widgets/*.tsx` bileşeni.
+- **Veri biçimi:** `Page.items` (grup + widget). Eski `Page.groups` ilk açılışta çevrilir ve `pages:v1-yedek` anahtarına bir kez yedeklenir. Dışa aktarma `formatVersion: 2`; v1 yedekleri de okunur.
+- **Sınırlar:** Notlar'da Markdown yok; hava widget'ı üçüncü taraf servise bağlı; sürükleme dokunmatikte yok; geri al tek seviyeli.
+
+## 14. İkon paketi ve serbest yerleşim (uygulandı)
+- **İkonlar:** arayüzde emoji/yazı simgesi yoktur; hepsi Tabler Icons'tan gelir (lisans notu `ASSETS.md`). Arama motoru logoları: Google ve Bing Tabler'den, DuckDuckGo ve Brave Simple Icons'tan (CC0). Hava durumu kodları ve widget galerisi de ikon kullanır.
+- **Link ikonu seçici:** link formunda Otomatik / İkon / Görsel. "İkon" tüm Tabler paketini (5.500+ ikon, 378 marka) arama kutulu bir seçicide açar; paket ilk açılışta yüklenir (ana açılışı yavaşlatmaz). Seçilen ikon küçük bir SVG olarak linkle saklanır ve **tek renk** çizilir: metin rengini alır, tema/palet değişince uyumlu kalır. Eski emoji ikonlar kaldırıldı.
+- **Serbest yerleşim (varsayılan):** kart ve widget'lar sayfada istenen yere bırakılır (sütun + 20 px'e oturan y). Bırakma sırasında kesik çizgili gölge hedefi gösterir. Çakışan kart aşağı itilir; **kullanıcının istediği konum saklanır, itilmiş konum saklanmaz** (kart küçülürse alttakiler eski yerine döner). Boş alan korunur, sayfa uzar. Klavye: `Alt+←/→` bir sütun, `Alt+↑/↓` 40 px.
+- **Otomatik düzen:** Ayarlar → Düzen → Otomatik; boşluksuz diziliş ve aralara ekleme (eski davranış). Eski veriler ilk açılışta mevcut görünümle serbest konuma çevrilir.
+- **Sınır:** konum sütun sayısına bağlıdır; farklı pencere genişliğinde düzen kıskaçlanır ve gerekirse aşağı itilir, çakışma olmaz.

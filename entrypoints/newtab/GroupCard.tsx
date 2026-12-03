@@ -1,0 +1,152 @@
+import { useRef, useState } from 'preact/hooks';
+import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
+import type { GroupItem, Link, Size } from '../../src/types';
+import { CardMenu } from './CardMenu';
+import { Favicon } from './Favicon';
+import { Icon } from './Icon';
+import { LinkForm } from './LinkForm';
+
+interface Props {
+  group: GroupItem;
+  autoEdit: boolean;
+  onChange: (patch: Partial<GroupItem>, undoLabel?: string) => void;
+  onDelete: () => void;
+  onMoveLink: (linkId: string, toGroupId: string, beforeId: string | null) => void;
+  onNudgeLink: (linkId: string, dir: -1 | 1) => void;
+  onNudgeItem: (axis: 'x' | 'y', dir: -1 | 1) => void;
+  onFirst: () => void;
+  onLast: () => void;
+}
+
+export function GroupCard({ group, autoEdit, onChange, onDelete, onMoveLink, onNudgeLink, onNudgeItem, onFirst, onLast }: Props) {
+  const card = useRef<HTMLElement>(null);
+  const [form, setForm] = useState<'new' | string | null>(null); // 'new' ya da düzenlenen linkin id'si
+  const [menu, setMenu] = useState(false);
+  const [renaming, setRenaming] = useState(autoEdit);
+  const [before, setBefore] = useState<string | null | undefined>(undefined); // undefined = bırakma hedefi yok, null = sona
+  const tiles = group.view === 'tiles';
+
+  const saveLink = (link: Link, again: boolean) => {
+    const exists = group.links.some((l) => l.id === link.id);
+    onChange({ links: exists ? group.links.map((l) => (l.id === link.id ? link : l)) : [...group.links, link] });
+    if (!again) setForm(null);
+  };
+  const removeLink = (id: string) => {
+    onChange({ links: group.links.filter((l) => l.id !== id) }, 'Link silindi');
+    setForm(null);
+  };
+
+  const linkDrag = (e: DragEvent) => dragging()?.t === 'link' && (e.preventDefault(), true);
+  const beforeFor = (e: DragEvent, i: number) =>
+    inSecondHalf(e, e.currentTarget as HTMLElement, tiles ? 'x' : 'y') ? group.links[i + 1]?.id ?? null : group.links[i]!.id;
+  const overLink = (e: DragEvent, i: number) => {
+    if (!linkDrag(e)) return;
+    e.stopPropagation();
+    setBefore(beforeFor(e, i));
+  };
+  const dropLink = (e: DragEvent, target: string | null | undefined) => {
+    const p = dragging();
+    if (p?.t !== 'link') return;
+    e.preventDefault();
+    e.stopPropagation();
+    onMoveLink(p.id, group.id, target ?? null);
+    setBefore(undefined);
+    endDrag();
+  };
+
+  const headKey = (e: KeyboardEvent) => {
+    if (!e.altKey || e.target !== e.currentTarget) return;
+    const axis = e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? 'x' : e.key === 'ArrowUp' || e.key === 'ArrowDown' ? 'y' : null;
+    if (!axis) return;
+    e.preventDefault();
+    onNudgeItem(axis, e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+  };
+  const linkKey = (e: KeyboardEvent, id: string) => {
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    onNudgeLink(id, e.key === 'ArrowUp' ? -1 : 1);
+  };
+
+  const editing = group.links.find((l) => l.id === form);
+
+  return (
+    <article
+      ref={card}
+      class={form || menu ? 'card raised' : 'card'}
+      onDragLeave={(e) => !card.current?.contains(e.relatedTarget as Node) && setBefore(undefined)}
+    >
+      <header
+        draggable
+        tabIndex={0}
+        aria-label={`${group.title} grubu. Alt ve ok tuşlarıyla taşı`}
+        onDragStart={(e) => startDrag(e, { t: 'item', id: group.id }, card.current ?? undefined)}
+        onDragEnd={endDrag}
+        onKeyDown={headKey}
+      >
+        <span class="grip"><Icon name="grip-vertical" size={14} /></span>
+        {renaming ? (
+          <input
+            class="title"
+            autofocus
+            value={group.title}
+            aria-label="Grup adı"
+            onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}
+            onInput={(e) => onChange({ title: (e.currentTarget as HTMLInputElement).value })}
+            onBlur={(e) => { if (!(e.currentTarget as HTMLInputElement).value.trim()) onChange({ title: 'Grup' }); setRenaming(false); }}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && (e.currentTarget as HTMLInputElement).blur()}
+          />
+        ) : (
+          <h2 onDblClick={() => setRenaming(true)}>{group.title}</h2>
+        )}
+        <button class="ico" aria-label="Link ekle" title="Link ekle" onClick={() => setForm('new')}><Icon name="plus" size={17} /></button>
+        <button class="ico more" aria-label="Kart menüsü" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="dots" size={17} /></button>
+      </header>
+
+      {menu && (
+        <CardMenu
+          size={group.size}
+          onSize={(size: Size) => onChange({ size })}
+          view={group.view}
+          onView={(view) => onChange({ view })}
+          onRename={() => setRenaming(true)}
+          onFirst={onFirst}
+          onLast={onLast}
+          onDelete={onDelete}
+          onClose={() => setMenu(false)}
+        />
+      )}
+
+      {form && <LinkForm key={form} initial={editing} onSave={saveLink} onCancel={() => setForm(null)} onDelete={editing ? () => removeLink(editing.id) : undefined} />}
+
+      <ul
+        class={tiles ? 'links tiles' : 'links list'}
+        onDragOver={(e) => { if (linkDrag(e)) setBefore(null); }}
+        onDrop={(e) => dropLink(e, null)}
+      >
+        {group.links.map((l, i) => {
+          const mark = before === l.id ? ' drop-before' : before === null && i === group.links.length - 1 ? ' drop-end' : '';
+          return (
+            <li key={l.id} class={mark.trim()} onDragOver={(e) => overLink(e, i)} onDrop={(e) => dropLink(e, beforeFor(e, i))}>
+              <a
+                href={l.url}
+                title={l.desc ? `${l.title} — ${l.desc}` : l.url}
+                draggable
+                onDragStart={(e) => startDrag(e, { t: 'link', id: l.id })}
+                onDragEnd={() => { endDrag(); setBefore(undefined); }}
+                onKeyDown={(e) => linkKey(e, l.id)}
+              >
+                <Favicon url={l.url} title={l.title} icon={l.icon} />
+                <span class="txt"><span class="t">{l.title}</span>{!tiles && l.desc && <span class="d">{l.desc}</span>}</span>
+              </a>
+              <span class="tools">
+                <button aria-label={`${l.title} linkini düzenle`} onClick={() => setForm(l.id)}><Icon name="pencil" size={14} /></button>
+                <button aria-label={`${l.title} linkini sil`} onClick={() => removeLink(l.id)}><Icon name="x" size={14} /></button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {group.links.length === 0 && !form && <button class="empty-add" onClick={() => setForm('new')}><Icon name="plus" size={14} /> İlk linki ekle</button>}
+    </article>
+  );
+}

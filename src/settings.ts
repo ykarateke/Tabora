@@ -1,3 +1,4 @@
+import type { IconName } from './icons';
 import { applyMode, applyPalette, modeFromImage, paletteById, PALETTES } from './palettes';
 import { isHex, type ImageLook } from './wallpaper';
 import { read, write } from './store';
@@ -6,20 +7,21 @@ import { currentHour, isDay } from './time';
 export type ThemePref = 'auto' | 'light' | 'dark';
 
 export const ENGINES = {
-  google: { name: 'Google', url: 'https://www.google.com/search?q=' },
-  duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
-  brave: { name: 'Brave', url: 'https://search.brave.com/search?q=' },
-  bing: { name: 'Bing', url: 'https://www.bing.com/search?q=' },
-} as const;
+  google: { name: 'Google', url: 'https://www.google.com/search?q=', icon: 'brand-google' },
+  duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=', icon: 'duckduckgo' },
+  brave: { name: 'Brave', url: 'https://search.brave.com/search?q=', icon: 'brave' },
+  bing: { name: 'Bing', url: 'https://www.bing.com/search?q=', icon: 'brand-bing' },
+} as const satisfies Record<string, { name: string; url: string; icon: IconName }>;
 export type EngineId = keyof typeof ENGINES;
 
 export interface Settings {
   palette: string; theme: ThemePref; animated: boolean; engine: EngineId;
   bg: 'palette' | 'image'; imageLook: ImageLook | null; dim: number; blur: number;
+  layout: 'free' | 'auto';
 }
 export const DEFAULTS: Settings = {
   palette: 'murekkep', theme: 'auto', animated: true, engine: 'google',
-  bg: 'palette', imageLook: null, dim: 0.1, blur: 0,
+  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free',
 };
 
 const clamp = (v: unknown, min: number, max: number, d: number) =>
@@ -46,6 +48,7 @@ export function sanitize(raw: unknown): Settings {
     bg: r.bg === 'image' && imageLook ? 'image' : 'palette',
     dim: clamp(r.dim, 0, 0.7, DEFAULTS.dim),
     blur: clamp(r.blur, 0, 20, DEFAULTS.blur),
+    layout: r.layout === 'auto' ? 'auto' : 'free',
   };
 }
 
