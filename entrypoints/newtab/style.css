@@ -13,3 +13,14 @@ main { max-width: 1600px; margin: 0 auto; padding: 32px; }
 .card a { display: block; padding: 6px 0; color: inherit; text-decoration: none; }
 .card a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tools { margin-left: auto; opacity: 0; transition: opacity .12s; }
+.tabs:hover .tools, .card:hover .tools, .card li:hover .tools, .tools:focus-within { opacity: 1; }
+.tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tabs button { margin: 0; }
+.tools button { padding: 2px 8px; font-size: 12px; background: transparent; border: 0; color: inherit; cursor: pointer; }
+.card header, .card li { display: flex; align-items: center; }
+.card li a { flex: 1; }
+.add { border: 0; background: transparent; color: inherit; opacity: .7; cursor: pointer; padding: 6px 0; text-align: left; }
+.add:hover { opacity: 1; }
+button.add.card { width: 100%; padding: 18px; background: var(--glass); }
+.empty { text-align: center; opacity: .7; }
