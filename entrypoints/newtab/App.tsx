@@ -3,7 +3,8 @@ import { loadPages, newPage, savePages } from '../../src/store';
 import { normalizeUrl } from '../../src/url';
 import type { Group, Link, Page } from '../../src/types';
 import { Favicon } from './Favicon';
-import { Scene } from './Scene';
+import { Sky } from './Sky';
+import { applyTheme, currentHour } from '../../src/time';
 
 const SEARCH_URL = 'https://www.google.com/search?q=';
 const val = (e: Event) => (e.currentTarget as HTMLInputElement).value;
@@ -36,6 +37,11 @@ export function App() {
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
   const now = new Date();
+  const [hour, setHour] = useState(currentHour);
+  useEffect(() => {
+    const id = setInterval(() => { const h = currentHour(); setHour(h); applyTheme(h); }, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     loadPages().then((p) => {
@@ -95,7 +101,7 @@ export function App() {
 
   return (
     <>
-      <Scene hour={now.getHours() + now.getMinutes() / 60} />
+      <Sky hour={hour} />
       <main>
         <nav class="tabs" aria-label="Sayfalar">
           {pages.map((p) =>
@@ -116,7 +122,7 @@ export function App() {
         </nav>
 
         <header class="hero">
-          <h1>{greeting(now.getHours())}</h1>
+          <h1>{greeting(Math.floor(hour))}</h1>
           <p class="date">{now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <form class="search" onSubmit={search}>
             <input name="q" placeholder="Ara ya da adres yaz" autocomplete="off" />

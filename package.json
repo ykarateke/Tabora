@@ -14,10 +14,12 @@
   },
   "dependencies": {
     "preact": "^11.2.0",
+    "three": "^0.187.0",
     "wxt": "^0.21.5"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@types/three": "^0.187.0",
     "typescript": "^7.0.2"
   }
 }

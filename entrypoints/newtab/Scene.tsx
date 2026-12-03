@@ -21,8 +21,8 @@ const NEAR = ridge(11, 770, 140, 150);
 export function Scene({ hour }: { hour: number }) {
   const night = hour < 6 || hour >= 18;
   const t = ((night ? (hour + 6) % 24 : hour - 6) % 12) / 12;
-  const cx = 220 + 1160 * t;
-  const cy = 470 - 250 * Math.sin(Math.PI * t);
+  const cx = 192 + 1216 * t;
+  const cy = 666 - 234 * Math.sin(Math.PI * t);
   const body = night ? 'var(--moon)' : 'var(--sun)';
 
   return (
