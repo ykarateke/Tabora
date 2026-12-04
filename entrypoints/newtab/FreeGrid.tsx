@@ -29,13 +29,20 @@ function naturalHeight(cell: HTMLElement): number | null {
   const card = cell.querySelector<HTMLElement>('article');
   if (!card) return null;
   const body = card.querySelector<HTMLElement>('.links, .w-scroll');
+  const top = body?.scrollTop ?? 0;
   const saved = [card.style.height, body?.style.flex ?? '', body?.style.overflow ?? '', body?.style.maxHeight ?? ''] as const;
   card.style.height = 'auto';
   if (body) { body.style.flex = 'none'; body.style.overflow = 'visible'; body.style.maxHeight = 'none'; }
   const h = card.offsetHeight;
   card.style.height = saved[0];
-  if (body) { body.style.flex = saved[1]; body.style.overflow = saved[2]; body.style.maxHeight = saved[3]; }
+  if (body) { body.style.flex = saved[1]; body.style.overflow = saved[2]; body.style.maxHeight = saved[3]; body.scrollTop = top; }
   return h;
+}
+// Taşan kartın içerik yüksekliği: DOM'a dokunmadan (kaydırma konumu bozulmasın): kart + taşan miktar.
+function overflowHeight(cell: HTMLElement): number | null {
+  const card = cell.querySelector<HTMLElement>('article');
+  const body = card?.querySelector<HTMLElement>('.links, .w-scroll');
+  return card && body ? card.offsetHeight + (body.scrollHeight - body.clientHeight) : null;
 }
 const overflowing = (cell: HTMLElement) => {
   const body = cell.querySelector<HTMLElement>('.links, .w-scroll');
@@ -76,7 +83,8 @@ export function FreeGrid({ items, render, onPlace, onAssign, apiRef, footer }: P
     const next = items.map((it) => {
       const cell = cells[it.id], node = cellEl(it.id);
       if (!cell || !node || it.locked || !overflowing(node)) return it;
-      const want = rowsOf(it.id);
+      const ph = overflowHeight(node);
+      const want = ph === null ? undefined : needRows(ph);
       if (want === undefined || want <= cell.h) return it;
       const h = growTo(cell, want, others(it.id), cols);
       if (h <= cell.h) return it;
