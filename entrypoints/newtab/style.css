@@ -351,3 +351,5 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .pages-zone:hover .pages, .pages:focus-within, body.dragging .pages { opacity: 1; }
 @media (hover: none) { .pages { opacity: 1; } }
 .card.widget.locked .w-gear { display: none; } /* kilitliyken widget ayarı da gizli */
+/* Widget ayar dişlisi başlığın üstüne binmesin: başlık dişliye kadar yer bırakıp kısalır (…). */
+.card.widget:not(.locked):has(.w-gear) > header h2 { padding-right: 40px; }
