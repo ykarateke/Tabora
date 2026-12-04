@@ -298,11 +298,12 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 /* ---- Serbest düzen ---- */
 .free { position: relative; margin: 0 auto; }
 .free-wrap { width: 100%; }
-.fcell { position: absolute; min-width: 0; transition: top .18s ease, left .18s ease; }
+.fcell { position: absolute; min-width: 0; }
+.live .fcell { transition: top .18s ease, left .18s ease; }
 .fcell:has(.raised) { z-index: 30; }
 .fcell-in { position: relative; }
 .ghost { position: absolute; z-index: 5; pointer-events: none; border: 2px dashed var(--sun); border-radius: var(--glass-radius, 20px); background: color-mix(in srgb, var(--sun) 12%, transparent); }
-.ffooter { transition: none; }
+.live .ffooter { transition: none; }
 
 .links.tiles .fav { width: 40px; height: 40px; border-radius: 10px; }
 

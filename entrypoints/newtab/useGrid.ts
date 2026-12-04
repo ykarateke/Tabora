@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COL_W, GAP } from '../../src/layout';
 
 // Sabit genişlikli sütunlar: kullanılabilir genişliğe sığan sütun sayısı kadar; ızgara ortalanır.
@@ -7,7 +7,8 @@ export function useGridMetrics() {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(1200);
 
-  useEffect(() => {
+  // Boyamadan önce ölç: varsayılan 1200 px ile çizilip sonra kaymasın.
+  useLayoutEffect(() => {
     const ro = new ResizeObserver(() => setAvail(wrap.current!.clientWidth));
     ro.observe(wrap.current!);
     setAvail(wrap.current!.clientWidth);

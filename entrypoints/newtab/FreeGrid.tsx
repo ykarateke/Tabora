@@ -23,6 +23,9 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
   const [lastDropped, setLastDropped] = useState<string | undefined>();
 
   const { wrap, cols, colW, width } = useGridMetrics();
+  // Açılıştaki ilk ölçüm/yerleşim kayması animasyonlanmasın; geçiş yalnızca yerleşim oturduktan sonra.
+  const [live, setLive] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLive(true), 500); return () => clearTimeout(t); }, []);
 
   const key = items.map((i) => i.id).join(',');
   useEffect(() => {
@@ -67,7 +70,7 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
   return (
     <div class="free-wrap" ref={wrap}>
     <div
-      class="free"
+      class={live ? 'free live' : 'free'}
       ref={el}
       style={{ width: `${width}px`, height: `${height}px` }}
       onDragOver={(e) => {
