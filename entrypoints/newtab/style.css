@@ -84,7 +84,7 @@ input[role=switch]:checked::before { transform: translateX(18px); }
 
 /* Üst bar: sayfa hapı + arama (referans düzeni) */
 .topbar { max-width: var(--gw, none); margin-left: auto; margin-right: auto; display: grid; grid-template-columns: 1fr minmax(320px, 440px) 1fr; align-items: center; gap: 16px; margin-bottom: 40px; }
-.pages { justify-self: start; display: flex; align-items: center; gap: 2px; max-width: 100%; overflow-x: auto; padding: 4px; border-radius: 16px; border: 1px solid var(--glass-border, var(--line)); background: var(--glass); backdrop-filter: blur(var(--glass-blur, 18px));  box-shadow: var(--glass-shadow, none); }
+.pages { position: relative; opacity: 0; transition: opacity .2s; justify-self: start; display: flex; align-items: center; gap: 2px; max-width: 100%; overflow-x: auto; padding: 4px; border-radius: 16px; border: 1px solid var(--glass-border, var(--line)); background: var(--glass); backdrop-filter: blur(var(--glass-blur, 18px));  box-shadow: var(--glass-shadow, none); }
 .tab { padding: 7px 14px; border: 0; border-radius: 12px; background: none; color: var(--text-2); white-space: nowrap; }
 .tab:hover { color: var(--text); }
 .tab.on { background: color-mix(in srgb, var(--ink) 72%, transparent); color: var(--paper); font-weight: 600; }
@@ -345,3 +345,8 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .row-type button { justify-self: start; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12px; }
 
 .linkform > * { min-width: 0; }
+
+/* Sayfa sekmeleri: fare yokken gizli; üstüne gelince, odakta, yeniden adlandırırken ya da sürüklerken görünür. */
+.pages::before { content: ''; position: absolute; inset: -14px -24px -14px -24px; }
+.pages:hover, .pages:focus-within, body.dragging .pages { opacity: 1; }
+@media (hover: none) { .pages { opacity: 1; } }

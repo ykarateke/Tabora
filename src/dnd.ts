@@ -9,6 +9,7 @@ export const grab = () => grabOff;
 
 export function startDrag(e: DragEvent, p: Payload, image?: HTMLElement) {
   current = p;
+  document.body.classList.add('dragging');
   grabOff = { dx: 24, dy: 16 };
   if (!e.dataTransfer) return;
   e.dataTransfer.setData(MIME, JSON.stringify(p));
@@ -19,7 +20,9 @@ export function startDrag(e: DragEvent, p: Payload, image?: HTMLElement) {
     e.dataTransfer.setDragImage(image, grabOff.dx, grabOff.dy);
   }
 }
-export const endDrag = () => { current = null; };
+export const endDrag = () => { current = null; document.body.classList.remove('dragging'); };
+// Bırakma hedefi dışında bitse de sürükleme bayrağı temizlensin.
+addEventListener('dragend', endDrag, true);
 export const dragging = () => current;
 
 // İşaretçi öğenin alt yarısında mı (y) ya da sağ yarısında mı (x)?
