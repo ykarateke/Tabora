@@ -13,6 +13,7 @@ Open source. No account. No tracking. Your data never leaves your browser.
 [![Release workflow](https://github.com/ykarateke/Tabora/actions/workflows/release.yml/badge.svg)](https://github.com/ykarateke/Tabora/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4c8bf5.svg)](#install)
+[![Browsers](https://img.shields.io/badge/browsers-Chrome%20%C2%B7%20Brave%20%C2%B7%20Edge%20%C2%B7%20Opera%20%C2%B7%20Vivaldi%20%C2%B7%20Firefox-555.svg)](#install)
 
 <img src="Docs/images/newtab-dark.png" alt="Tabora new tab page: link groups, clock and weather widgets over a night landscape" width="900" />
 
@@ -98,16 +99,37 @@ The new tab page draws your cards on the first frame from a synchronous mirror o
 
 ## Install
 
-Tabora is a Manifest V3 extension for **Chrome, Brave, Edge** and other Chromium browsers.
+Every release ships one package per browser family. **Pick the file that matches your browser:**
 
-1. Download the latest `tabora-<version>-chrome.zip` from the [Releases page](https://github.com/ykarateke/Tabora/releases/latest) and unzip it.
-2. Open `chrome://extensions` (Brave: `brave://extensions`) and turn on **Developer mode**.
+| Your browser | Download | Notes |
+| --- | --- | --- |
+| **Chrome, Brave, Opera, Vivaldi, Arc** and other Chromium browsers | `tabora-<version>-chrome.zip` | Full feature set |
+| **Microsoft Edge** | `tabora-<version>-edge.zip` | Same code as the Chrome package, packaged for Edge |
+| **Firefox** 121 or newer | `tabora-<version>-firefox.zip` | Link icons appear as letter avatars (see below) |
+| **Safari** | not supported | |
+
+Tabora is developed and tested in **Brave**. Chrome, Edge, Opera, Vivaldi and Arc run the same Chromium engine and extension APIs, so the same code is expected to work there, but they are not individually tested yet; please [open an issue](https://github.com/ykarateke/Tabora/issues) if something differs.
+
+Get the files from the [Releases page](https://github.com/ykarateke/Tabora/releases/latest). Each release also carries this table in its notes.
+
+### Chrome, Brave, Opera, Vivaldi, Arc, Edge
+
+1. Unzip the downloaded file.
+2. Open the extensions page: `chrome://extensions`, `brave://extensions`, `edge://extensions` (or `opera://extensions`, `vivaldi://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
 4. Open a new tab.
 
-To update, download the newer release, unzip over the old folder (or into a new one) and click **Reload** on the extension card. Your layout and settings are kept, because they live in the browser, not in the extension folder.
+To update, download the newer release, unzip it over the old folder (or into a new one) and click **Reload** on the extension card. Your layout and settings are kept, because they live in the browser, not in the extension folder.
 
-> Tabora is not published on the Chrome Web Store yet. A Firefox build target exists (`pnpm build:firefox`) but is not officially supported or tested.
+### Firefox
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on...** and select the downloaded `tabora-<version>-firefox.zip`.
+3. Open a new tab and confirm that Tabora may replace the new tab page.
+
+Firefox only keeps unsigned add-ons until it restarts, so you would have to load it again after every restart. For a permanent install you need a signed build: either Firefox Developer Edition, Nightly or ESR with `xpinstall.signatures.required` set to `false` in `about:config`, or a version signed through [addons.mozilla.org](https://addons.mozilla.org) (not published there yet). Firefox has no favicon API for extensions, so Tabora shows letter avatars instead of site icons there; everything else works the same. The Firefox package has not been tested as thoroughly as the Chromium one.
+
+> Tabora is not published on the Chrome Web Store, Edge Add-ons or Firefox Add-ons yet.
 
 ---
 
@@ -121,13 +143,18 @@ cd Tabora
 pnpm install
 
 pnpm dev            # Chrome/Brave with live reload
+pnpm dev:firefox    # Firefox with live reload
 pnpm build          # production build in .output/chrome-mv3
-pnpm zip            # build and package .output/tabora-<version>-chrome.zip
+pnpm build:edge     # .output/edge-mv3
+pnpm build:firefox  # .output/firefox-mv3
+pnpm zip            # .output/tabora-<version>-chrome.zip
+pnpm zip:edge       # .output/tabora-<version>-edge.zip
+pnpm zip:firefox    # .output/tabora-<version>-firefox.zip (+ a sources zip for Mozilla review)
+pnpm zip:all        # all three
 pnpm typecheck      # strict TypeScript check
-pnpm dev:firefox    # experimental
 ```
 
-To try a production build manually: `pnpm build`, then load `.output/chrome-mv3` as an unpacked extension.
+To try a production build manually: `pnpm build`, then load `.output/chrome-mv3` as an unpacked extension (Firefox: `pnpm build:firefox`, then load `.output/firefox-mv3/manifest.json` as a temporary add-on).
 
 ---
 
@@ -138,7 +165,7 @@ Tabora is local-first. There is no account, no server, no analytics and no telem
 | Permission | Why |
 | --- | --- |
 | `storage` | Saves your pages, settings and trash locally |
-| `favicon` | Reads site icons from the browser's own favicon cache, so no third-party icon service is contacted |
+| `favicon` (Chromium only) | Reads site icons from the browser's own favicon cache, so no third-party icon service is contacted. Not requested in Firefox, which has no such API |
 | `activeTab` | Used only when you click the toolbar button or press the shortcut, to read the current tab's title and address for **Quick save** |
 | `bookmarks` (optional) | Requested only when you choose "Import from browser bookmarks". You can always import an exported HTML file instead, which needs no permission |
 
@@ -203,7 +230,7 @@ Every push to `main` is built and published automatically by [`.github/workflows
 
 1. The workflow type-checks the project and computes the version as **`<major>.<minor>.<commit count>`**. The major and minor come from `package.json` (currently `0.1`), and the last number is the total number of commits on `main`, so it grows with every commit (for example `0.1.57`).
 2. The version is stamped into the extension manifest for that build only. The workflow never commits back to the repository.
-3. It runs `pnpm zip` and creates a GitHub Release `v<version>` with `tabora-<version>-chrome.zip` attached and auto-generated release notes.
+3. It runs `pnpm zip:all` and creates a GitHub Release `v<version>` with `tabora-<version>-chrome.zip`, `tabora-<version>-edge.zip` and `tabora-<version>-firefox.zip` attached. The release notes start with a "Which file should I download?" table, followed by auto-generated notes.
 
 Commits that only touch documentation (`Docs/**`, `*.md`, `LICENSE`) do not create a release. To bump the major or minor version, edit `version` in `package.json` (for example `0.1.0` to `0.2.0`).
 
@@ -230,7 +257,7 @@ Guidelines: no emoji or text glyphs in the interface (all symbols come from the 
 - **English interface** (the UI is Turkish today) and a proper translation mechanism.
 - More widgets (habit tracker, reading list, RSS, calculator, top sites).
 - Optional, end-to-end encrypted sync across devices.
-- Chrome Web Store listing and a supported Firefox build.
+- Store listings (Chrome Web Store, Edge Add-ons, Firefox Add-ons with signing) and fully supported Firefox site icons.
 - **Not possible:** showing Brave Shields statistics (blocked trackers, bandwidth saved). Brave does not expose these to extensions.
 - Automated tests live outside the repository for now; adding a test suite to the repo is planned.
 
