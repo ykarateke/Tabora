@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COL_W, GAP } from '../../src/layout';
+import { COL_W, GAP, setColW } from '../../src/layout';
 
-// Sabit genişlikli sütunlar: kullanılabilir genişliğe sığan sütun sayısı kadar; ızgara ortalanır.
+// Esnek genişlikli sütunlar (COL_W civarı): ızgara tüm kullanılabilir genişliği doldurur.
 // Üst çubuk ızgarayla aynı genişlikte hizalansın diye genişlik `--gw` olarak main'e yazılır.
 export function useGridMetrics() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -15,8 +15,11 @@ export function useGridMetrics() {
     return () => ro.disconnect();
   }, []);
 
-  const colW = Math.min(COL_W, avail);
-  const cols = Math.max(1, Math.floor((avail + GAP) / (colW + GAP)));
+  // Sütun sayısı en yakın tam sayıya yuvarlanır, sütun genişliği boşluğu doldurmak için esner (yaklaşık 290 px):
+  // kenarlarda boş şerit kalmaz, kartlar tüm genişliğe bırakılabilir.
+  const cols = Math.max(1, Math.round((avail + GAP) / (COL_W + GAP)));
+  const colW = Math.floor((avail - (cols - 1) * GAP) / cols);
+  setColW(colW);
   const width = cols * colW + (cols - 1) * GAP;
 
   useEffect(() => {

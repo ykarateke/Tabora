@@ -110,7 +110,7 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
       {menu && (
         <CardMenu
           size={sizeOfSpan(group)}
-          onSize={(size: Size) => onChange({ size, span: undefined })}
+          onSize={(size: Size) => onChange({ size, span: undefined, w: undefined })}
           type={group.type}
           globalType={globalType}
           onType={(type) => onChange({ type })}

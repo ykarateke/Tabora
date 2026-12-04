@@ -13,7 +13,7 @@ export interface Pos { col?: number; y?: number }
 export type Tint = 'fill' | 'stripe' | 'both';
 export interface Paint { color?: string; tint?: Tint }
 // span: serbest genişlik (sütun sayısı); yoksa size (S/M/L = 1/2/3) geçerli.
-export interface Span { span?: number }
+export interface Span { span?: number; w?: number } // w: piksel genişliği (span/size'a üstün)
 export interface GroupItem extends Pos, Paint, Span { kind: 'group'; id: string; size: Size; title: string; view: 'list' | 'tiles'; links: Link[]; type?: Partial<TypeStyle> }
 export interface WidgetItem extends Pos, Paint, Span { kind: 'widget'; id: string; size: Size; type: WidgetType; config: unknown }
 export type Item = GroupItem | WidgetItem;

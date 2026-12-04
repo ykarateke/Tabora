@@ -125,3 +125,4 @@ Görseller: `wallpapers/` ile ZIP paket (JSON + dosyalar) ya da küçültülmü�
 `Page { id, name, items[] }`, `Item = Grup { kind:'group', title, view:'list'|'tiles', size, links[] } | Widget { kind:'widget', type, size, config }`, `Link { id, title, url, desc?, icon? }` (`icon`: emoji ya da küçük WebP data URL). Sıra dizideki sıradır (fractional index sync fazına bırakıldı). Eski `groups` biçimi ilk açılışta çevrilir ve yedeklenir.
 
 `Item.span?` (1–8) serbest genişlik; `GroupItem.type?` kart başına kısmi yazı stili; `Settings.type` genel yazı stili. Yoksa eski davranış geçerli.
+`Item.w?` (150–2400 px) piksel genişliği; varsa `span`/`size`'a üstündür.

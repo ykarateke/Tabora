@@ -52,7 +52,8 @@ function sanitizeItemType(it: any): { type?: Partial<TypeStyle> } {
   return Object.keys(t).length ? { type: t } : {};
 }
 
-function sanitizeSpan(it: any): { span?: number } {
+function sanitizeSpan(it: any): { span?: number; w?: number } {
+  if (Number.isFinite(it?.w) && it.w >= 150 && it.w <= 2400) return { w: Math.round(it.w) };
   return Number.isInteger(it?.span) && it.span >= 1 && it.span <= 8 ? { span: it.span } : {};
 }
 

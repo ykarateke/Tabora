@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, grab } from '../../src/dnd';
-import { autoPlace, bottomOf, GAP, hasPos, resolve, snapPos, spanOf, type Placed } from '../../src/layout';
+import { autoPlace, bottomOf, GAP, hasPos, resolve, minWidth, snapPos, spanOf, spanPx, widthOf, type Placed } from '../../src/layout';
 import { useGridMetrics } from './useGrid';
 import type { Item } from '../../src/types';
 
@@ -11,7 +11,7 @@ interface Props {
   items: Item[];
   render: (item: Item) => ComponentChildren;
   onPlace: (id: string, col: number, y: number) => void;
-  onResize: (id: string, span: number) => void;
+  onResize: (id: string, patch: { span?: number; w?: number }) => void;
   onAssign: (items: Item[]) => void; // konumu olmayan öğelere otomatik konum verildi
   footer?: ComponentChildren;
 }
@@ -20,8 +20,8 @@ interface Props {
 export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const [heights, setHeights] = useState<Record<string, number>>({});
-  const [ghost, setGhost] = useState<(Placed & { col: number; y: number }) | null>(null);
-  const [live2, setLive2] = useState<{ id: string; span: number } | null>(null); // sürüklenen genişlik
+  const [ghost, setGhost] = useState<(Placed & { col: number; y: number; px: number }) | null>(null);
+  const [live2, setLive2] = useState<{ id: string; w: number } | null>(null); // sürüklenen genişlik
   const [lastDropped, setLastDropped] = useState<string | undefined>();
 
   const { wrap, cols, colW, width } = useGridMetrics();
@@ -53,7 +53,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
     if (missing.length && missing.every((i) => heights[i.id] !== undefined)) onAssign(autoPlace(items, heights, cols));
   }, [missing.length, missing.map((m) => m.id).join(','), Object.keys(heights).length, cols]);
 
-  const shown = useMemo(() => (live2 ? items.map((i) => (i.id === live2.id ? { ...i, span: live2.span } : i)) : items), [items, live2]);
+  const shown = useMemo(() => (live2 ? items.map((i) => (i.id === live2.id ? { ...i, w: live2.w } : i)) : items), [items, live2]);
   const placed = useMemo(() => resolve(shown, heights, cols, live2?.id ?? lastDropped), [shown, heights, cols, lastDropped, live2]);
   const bottom = bottomOf(placed);
   const footerY = bottom + (bottom ? GAP : 0);
@@ -67,16 +67,24 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
     h.setPointerCapture(e.pointerId);
     const left = (h.parentElement as HTMLElement).getBoundingClientRect().left;
     document.body.classList.add('resizing');
-    const spanAt = (x: number) => Math.max(1, Math.min(cols - col, Math.round((x - left + GAP) / (colW + GAP))));
-    let cur = spanOf(it, cols);
-    const move = (ev: PointerEvent) => { cur = spanAt(ev.clientX); setLive2({ id: it.id, span: cur }); };
+    const min = minWidth(it), max = spanPx(cols - col, colW);
+    // Sütun katlarına yakınsa yapışır (düzen hizalı kalsın); aksi halde serbest piksel genişliği.
+    const widthAt = (x: number) => {
+      const w = Math.max(min, Math.min(max, Math.round(x - left)));
+      for (let n = 1; n <= cols - col; n++) if (Math.abs(w - spanPx(n, colW)) <= 10) return spanPx(n, colW);
+      return w;
+    };
+    let cur = widthOf(it, colW, cols);
+    const move = (ev: PointerEvent) => { cur = widthAt(ev.clientX); setLive2({ id: it.id, w: cur }); };
     const up = () => {
       h.removeEventListener('pointermove', move);
       h.removeEventListener('pointerup', up);
       h.removeEventListener('pointercancel', up);
       document.body.classList.remove('resizing');
       setLive2(null);
-      if (cur !== spanOf(it, cols)) onResize(it.id, cur);
+      if (cur === widthOf(it, colW, cols)) return;
+      const n = [1, 2, 3, 4, 5, 6, 7, 8].find((k) => spanPx(k, colW) === cur);
+      onResize(it.id, n ? { span: n, w: undefined } : { w: cur, span: undefined });
     };
     h.addEventListener('pointermove', move);
     h.addEventListener('pointerup', up);
@@ -91,7 +99,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
     const r = el.current!.getBoundingClientRect();
     const span = spanOf(it, cols);
     const pos = snapPos(e.clientX - r.left, e.clientY - r.top, grab(), colW, cols, span);
-    return { it, span, ...pos, h: heights[it.id] ?? 200 };
+    return { it, span, px: widthOf(it, colW, cols), ...pos, h: heights[it.id] ?? 200 };
   };
 
   return (
@@ -103,7 +111,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
       onDragOver={(e) => {
         if (!itemDrag(e)) return;
         const t = target(e);
-        if (t) setGhost({ col: t.col, y: t.y, span: t.span, h: t.h });
+        if (t) setGhost({ col: t.col, y: t.y, span: t.span, px: t.px, h: t.h });
       }}
       onDrop={(e) => {
         const t = target(e);
@@ -120,7 +128,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
         const p = placed[it.id];
         const span = spanOf(it, cols);
         // Preact 11 sayılara otomatik px eklemez: birimler açıkça yazılır.
-        const w = `${span * colW + (span - 1) * GAP}px`;
+        const w = `${widthOf(it, colW, cols)}px`;
         const style = p
           ? { left: `${p.col * (colW + GAP)}px`, top: `${p.y}px`, width: w }
           : { left: '0px', top: '0px', width: w, visibility: 'hidden' as const };
@@ -131,7 +139,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
           </div>
         );
       })}
-      {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP)}px`, top: `${ghost.y}px`, width: `${ghost.span * colW + (ghost.span - 1) * GAP}px`, height: `${ghost.h}px` }} />}
+      {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP)}px`, top: `${ghost.y}px`, width: `${ghost.px}px`, height: `${ghost.h}px` }} />}
       {footer && <div class="fcell ffooter" style={{ left: '0px', top: `${footerY}px`, width: `${colW}px` }}>{footer}</div>}
     </div>
     </div>

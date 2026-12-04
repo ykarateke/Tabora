@@ -212,7 +212,7 @@ export function App() {
     ) : (
       <WidgetFrame
         item={it}
-        onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size, span: undefined })}
+        onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size, span: undefined, w: undefined })}
         onPaint={(color, tint) => patchItem<WidgetItem>(it.id, { color, tint })}
         onDelete={() => deleteItem(it)}
         onNudge={(axis, dir) => nudgeItem(it.id, axis, dir)}
@@ -268,7 +268,7 @@ export function App() {
             items={page.items}
             render={renderItem}
             onPlace={(id, col, y) => setPages(placeItem(pages, id, page.id, col, y))}
-            onResize={(id, span) => patchItem(id, { span })}
+            onResize={(id, patch) => patchItem(id, patch)}
             onAssign={(items) => setItems(() => items)}
             footer={addTile}
           />

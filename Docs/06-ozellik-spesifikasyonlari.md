@@ -132,3 +132,6 @@ Ayarlar → **Kartlar**: kart ve widget'ların, sayfa hapının, arama çubuğun
 - **Yazı stili** (`src/typestyle.ts`): başlık/link kalınlığı (400–800), başlık/link boyutu, link satır aralığı. Varsayılan eskisinden ince (başlık 600, link 500). Genel ayar: Ayarlar > Kartlar > Yazı; kart başına üstüne yazma: kart menüsü > Yazı ("Genele dön" ile temizlenir). Değerler CSS değişkeni (`--t-tw/--t-lw/--t-ts/--t-ls/--t-gap`) olarak kökte ya da kartta uygulanır.
 - **Serbest genişlik**: `Item.span` (1–8 sütun). Kartın sağ kenarındaki tutamaçtan sürüklenir, sütuna oturur, çakışan kartlar `layout.resolve` ile alta itilir. Menüdeki Küçük/Orta/Büyük `span`'ı temizleyip eski `size` değerine döner; özel genişlikte hiçbiri seçili görünmez.
 - Yükseklik içerikten gelir, elle ayarlanamaz.
+
+### 18.1 Sütundan dar kartlar
+Genişlik tutamacı artık sürekli piksel ayarlar: `Item.w` (grup en az 150 px, widget en az 200 px). Sütun genişliğinin (±10 px) katına yaklaşınca yapışır ve `w` yerine `span` yazılır, böylece düzen hizalı kalır. Dar kart yerleşimde yine en az 1 sütunluk yer tutar (yandaki kart aynı sütuna girmez). Link ekleme formu dar kartta en az 232 px genişliğinde açılır. Boyut menüsündeki Küçük/Orta/Büyük `w` ve `span`'ı temizler.

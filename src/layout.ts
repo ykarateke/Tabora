@@ -10,9 +10,19 @@ const DEFAULT_H = 200;
 
 export interface Placed { col: number; y: number; span: number; h: number }
 
-export const spanOf = (it: Item, cols: number) => Math.min(it.span ?? SIZE_SPAN[it.size], cols);
+// Geçerli (esnek) sütun genişliği: piksel genişliğin kaç sütun yer tuttuğu bununla hesaplanır. useGridMetrics günceller.
+let curColW = COL_W;
+export const setColW = (w: number) => { curColW = w; };
+export const MIN_W = 150, MIN_W_WIDGET = 200;
+export const minWidth = (it: Item) => (it.kind === 'widget' ? MIN_W_WIDGET : MIN_W);
+// Kartın kapladığı sütun sayısı (yerleşim/çakışma için): piksel genişlikte dar kart da en az 1 sütunluk yer tutar.
+export const spanOf = (it: Item, cols: number) =>
+  Math.min(it.w !== undefined ? Math.max(1, Math.ceil((it.w + GAP) / (curColW + GAP) - 0.001)) : it.span ?? SIZE_SPAN[it.size], cols);
+export const spanPx = (span: number, colW: number) => span * colW + (span - 1) * GAP;
+// Çizilen genişlik (px).
+export const widthOf = (it: Item, colW: number, cols: number) => (it.w !== undefined ? Math.min(it.w, spanPx(cols, colW)) : spanPx(spanOf(it, cols), colW));
 // Menüdeki S/M/L vurgusu: özel genişlikte (span 1–3 dışı) hiçbiri seçili görünmez.
-export const sizeOfSpan = (it: Item) => (it.span === undefined ? it.size : (({ 1: 'S', 2: 'M', 3: 'L' }) as Record<number, Size | undefined>)[it.span]);
+export const sizeOfSpan = (it: Item) => (it.w !== undefined ? undefined : it.span === undefined ? it.size : (({ 1: 'S', 2: 'M', 3: 'L' }) as Record<number, Size | undefined>)[it.span]);
 export const hasPos = (it: Item) => it.col !== undefined && it.y !== undefined;
 
 const overlapsCols = (a: Placed, b: Placed) => a.col < b.col + b.span && b.col < a.col + a.span;
