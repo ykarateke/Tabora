@@ -16,11 +16,17 @@ const loaders: Record<WidgetType, () => Promise<{ default: ComponentType<WidgetP
   search: () => import('./Search'),
 };
 
+// Yüklenmiş bileşenler: ön yüklenen widget ilk çizimde yer tutucusuz gelir, kart tek seferde doğru boyda yerleşir.
+const loaded: Partial<Record<WidgetType, ComponentType<WidgetProps>>> = {};
+const load = (type: WidgetType) => loaders[type]().then((m) => (loaded[type] = m.default));
+export const preloadWidgets = () => { for (const t of Object.keys(loaders) as WidgetType[]) if (!loaded[t]) void load(t).catch(() => {}); };
+
 export function WidgetBody({ type, config, onConfig }: { type: WidgetType } & WidgetProps) {
-  const [C, setC] = useState<ComponentType<WidgetProps> | null>(null);
+  const [C, setC] = useState<ComponentType<WidgetProps> | null>(() => loaded[type] ?? null);
   useEffect(() => {
+    if (loaded[type]) { setC(() => loaded[type]!); return; }
     let dead = false;
-    loaders[type]().then((m) => !dead && setC(() => m.default)).catch(() => {});
+    load(type).then((c) => !dead && setC(() => c)).catch(() => {});
     return () => { dead = true; };
   }, [type]);
   return C ? <C config={config} onConfig={onConfig} /> : <div class="w-loading" aria-busy="true" />;

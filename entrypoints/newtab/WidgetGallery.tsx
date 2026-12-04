@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { preloadWidgets } from './widgets/registry';
 import type { WidgetType } from '../../src/types';
 import { WIDGET_TYPES, WIDGETS } from '../../src/widgets';
 import { Icon } from './Icon';
 
 // Widget galerisi: bir widget seçince sayfaya eklenir.
 export function WidgetGallery({ onAdd, onClose }: { onAdd: (t: WidgetType) => void; onClose: () => void }) {
+  useEffect(() => { preloadWidgets(); }, []); // seçilen widget ilk çizimde hazır gelsin
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.focus();

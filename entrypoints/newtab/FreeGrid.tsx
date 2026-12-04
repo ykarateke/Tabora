@@ -70,10 +70,16 @@ export function FreeGrid({ items, render, onPlace, onAssign, apiRef, footer }: P
 
   // 1) Konumsuz ve h'siz kartlar: ölçülüp tamamlanır (tek seferde kaydedilir). 2) İçerik taşan kartlar altı boşsa uzar.
   const timer = useRef(0);
+  // Eski render'ın kapanışı yeni veriyi ezmesin: ölçüm her zaman en son items/cells ile çalışır.
+  const latest = useRef({ items, cells, cols });
+  latest.current = { items, cells, cols };
   const check = () => {
     if (!el.current) return;
+    const { items, cells, cols } = latest.current;
     const pending = items.filter((i) => !i.at || i.at.h === undefined);
     if (pending.length) {
+      // Tembel widget henüz yüklenmediyse bekle (yer tutucuya göre yerleşip sonra ikinci kez büyümesin); yüklenince DOM değişimi yeniden tetikler.
+      if (pending.some((i) => cellEl(i.id)?.querySelector('.w-loading'))) return;
       const need: Record<string, number> = {};
       for (const i of pending) { const r = rowsOf(i.id); if (r !== undefined) need[i.id] = r; }
       if (pending.every((i) => need[i.id] !== undefined)) onAssign(complete(items, cols, need));
@@ -98,8 +104,16 @@ export function FreeGrid({ items, render, onPlace, onAssign, apiRef, footer }: P
     if (!el.current) return;
     let t = 0;
     const mo = new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(check, 120); });
-    mo.observe(el.current, { childList: true, subtree: true, characterData: true });
+    mo.observe(el.current, { childList: true, subtree: true });
     return () => { mo.disconnect(); clearTimeout(t); };
+  });
+
+  // Yerleşen kart iki kare sonra 'settled' olur: yer animasyonu ve tutamaçlar yalnızca o zaman açılır (yeni kart süzülerek gelmez).
+  useLayoutEffect(() => {
+    const pend = [...el.current!.querySelectorAll<HTMLElement>('.fcell[data-id]:not(.settled)')].filter((n) => n.style.visibility !== 'hidden');
+    if (!pend.length) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => pend.forEach((n) => n.classList.add('settled'))));
+    return () => cancelAnimationFrame(id);
   });
 
   // ---- Dışarıdan çağrılan işlemler ----

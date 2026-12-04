@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
 import type { GroupItem, Link, Size } from '../../src/types';
 import { cardVars } from '../../src/cardstyle';
@@ -34,6 +34,18 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
   const tiles = group.view === 'tiles';
   const locked = !!group.locked;
   const [expanded, setExpanded] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+  // Yeni grubun adı alanına odak: kart yerleşip görünür olana kadar bekle (gizliyken odaklanamaz).
+  useEffect(() => {
+    if (!renaming) return;
+    let n = 0, id = 0;
+    const tryFocus = () => {
+      const el = titleRef.current;
+      if (el && getComputedStyle(el).visibility === 'visible') { el.focus(); el.select(); } else if (n++ < 60) id = requestAnimationFrame(tryFocus);
+    };
+    tryFocus();
+    return () => cancelAnimationFrame(id);
+  }, [renaming]);
   const limit = group.maxShown && group.links.length > group.maxShown && !expanded ? group.maxShown : group.links.length;
   const hidden = group.links.length - limit;
 
@@ -110,7 +122,7 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
         {renaming ? (
           <input
             class="title"
-            autofocus
+            ref={titleRef}
             value={group.title}
             aria-label="Grup adı"
             onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}

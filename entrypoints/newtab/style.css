@@ -307,7 +307,8 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 .free { position: relative; margin: 0 auto; }
 .free-wrap { width: 100%; }
 .fcell { position: absolute; min-width: 0; }
-.live .fcell { transition: top .18s ease, left .18s ease; } /* boyut değişimi anlık: uzama/boyutlandırma sırasında kart kaymasın */
+.live .fcell.settled { transition: top .18s ease, left .18s ease; }
+.fcell:not(.settled) > .rz { display: none; } /* boyut değişimi anlık: uzama/boyutlandırma sırasında kart kaymasın */
 .fcell:has(.raised) { z-index: 30; }
 .fcell-in { position: relative; height: 100%; }
 .fcell .card { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
