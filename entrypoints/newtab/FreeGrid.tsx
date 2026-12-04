@@ -6,7 +6,6 @@ import { useGridMetrics } from './useGrid';
 import type { At, Item, Size } from '../../src/types';
 
 const FOOTER_H = 90;
-const EXTRA_ROWS = 5;
 
 // Dışarıdan (kart menüsü, klavye) çağrılan işlemler; hepsi çözülmüş yerleşimi kullanır, hiçbir komşuyu itmez.
 export interface GridApi {
@@ -56,7 +55,8 @@ export function FreeGrid({ items, render, onPlace, onAssign, apiRef, footer }: P
   const shown = useMemo(() => (liveSize && cells[liveSize.id] ? { ...cells, [liveSize.id]: { ...cells[liveSize.id]!, w: liveSize.w, h: liveSize.h } } : cells), [cells, liveSize]);
   const others = (id: string) => Object.entries(cells).filter(([k]) => k !== id).map(([, c]) => c);
   const rows = bottomRow(Object.values(shown));
-  const height = px.top(rows + EXTRA_ROWS) + FOOTER_H;
+  // Yükseklik yalnızca içerik kadar: gereksiz kaydırma çıkmasın (sürüklerken alt boşluk CSS ile eklenir).
+  const height = Math.max(0, px.top(rows) - (rows ? GAP : 0)) + (footer ? FOOTER_H : 0);
 
   const cellEl = (id: string) => el.current?.querySelector<HTMLElement>(`.fcell[data-id="${id}"]`) ?? null;
   const rowsOf = (id: string) => { const c = cellEl(id); const h = c ? naturalHeight(c) : null; return h === null ? undefined : needRows(h); };
