@@ -44,10 +44,11 @@ button { cursor: pointer; }
 
 .scene.flat { background: linear-gradient(180deg, var(--paper), color-mix(in srgb, var(--paper), var(--land) 55%)); }
 
-.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .05); z-index: 10; }
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 11; width: min(380px, 100%); padding: 20px 22px 28px; overflow-y: auto; outline: none;
-  border-left: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(24px);
-  animation: slide-in .22s ease; }
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .28); z-index: 10; }
+.drawer { position: fixed; left: 50%; top: 50%; z-index: 11; width: min(880px, 94vw); height: min(680px, 88vh); display: flex; flex-direction: column; padding: 18px 22px 20px; overflow: hidden; outline: none;
+  border: 1px solid var(--line); border-radius: 22px; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(28px); box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+  transform: translate(-50%, -50%); animation: pop-in .16s ease; }
+@keyframes pop-in { from { transform: translate(-50%, -48%) scale(.98); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .drawer > header { display: flex; align-items: center; margin-bottom: 8px; }
 .drawer h2 { margin: 0; flex: 1; font: 700 22px/1.2 var(--sans); }
@@ -355,3 +356,45 @@ body.resizing { cursor: ew-resize; user-select: none; }
 /* Widget dişlisi de diğer kart düğmeleri gibi yalnızca üstüne gelince/odakta görünür. */
 .w-gear { opacity: 0; transition: opacity .12s; }
 .card:hover .w-gear, .card:focus-within .w-gear, .card.raised .w-gear, .w-gear[aria-expanded=true] { opacity: 1; }
+
+/* ---- Takvim widget'ı ---- */
+.w-cal { display: grid; gap: 6px; }
+.cal-head { display: flex; align-items: center; gap: 2px; }
+.cal-title { flex: 1; text-align: left; padding: 2px 4px; border: 0; background: none; font: 600 14px/1.2 var(--sans); text-transform: capitalize; border-radius: 8px; }
+.cal-title:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.cal-nav { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
+.cal-nav:hover { color: var(--text); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; }
+.cal-dow { font-size: 11px; color: var(--text-2); padding: 2px 0; text-transform: capitalize; }
+.cal-day { display: grid; place-items: center; aspect-ratio: 1; font-size: 13px; border-radius: 50%; }
+.cal-day.out { color: var(--text-2); opacity: .45; }
+.cal-day.today { background: var(--sun); color: #fff; font-weight: 700; opacity: 1; }
+
+/* ---- Ayarlar penceresi: sol sekmeler + sağda kaydırılan içerik ---- */
+.sbody { flex: 1; min-height: 0; display: flex; gap: 18px; }
+.stabs { flex: none; width: 188px; display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.stabs button { text-align: left; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--text-2); font-weight: 500; }
+.stabs button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--text); }
+.stabs button.on { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--text); font-weight: 700; }
+.spanes { flex: 1; min-width: 0; overflow-y: auto; padding-right: 6px; }
+.pane > section:first-child { border-top: 0; padding-top: 4px; }
+.adv { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 2px; padding: 4px 0; border: 0; background: none; color: var(--text-2); font-size: 13px; }
+.adv[aria-expanded=true] svg { transform: rotate(180deg); }
+.adv-body { display: grid; gap: 4px; padding: 4px 0 2px; }
+.adv-body .row-seg { padding-left: 0; padding-right: 0; }
+.region-sample { font-variant-numeric: tabular-nums; }
+.kv { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kv span { color: var(--text-2); }
+.kv .soon { color: var(--text-2); font-weight: 500; }
+.bm-preview { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 10px; }
+.bm-preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 190px; overflow-y: auto; }
+.bm-preview label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+.bm-preview label:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.bm-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-preview small { color: var(--text-2); }
+@media (max-width: 720px) {
+  .drawer { width: 100vw; height: 100dvh; border-radius: 0; }
+  .sbody { flex-direction: column; gap: 8px; }
+  .stabs { width: auto; flex-direction: row; overflow-x: auto; padding: 0 0 4px; }
+  .stabs button { white-space: nowrap; }
+}

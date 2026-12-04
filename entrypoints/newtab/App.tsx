@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { delBlob, putBlob } from '../../src/blobstore';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
-import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem } from '../../src/model';
+import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem, sanitizeLinks } from '../../src/model';
+import { countLinks, type ImportGroup } from '../../src/bookmarks';
+import { resolveRegion } from '../../src/region';
+import { RegionContext } from './useRegion';
 import { applyLook, loadMirror, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
 import { loadPages, savePages } from '../../src/store';
 import { currentHour } from '../../src/time';
@@ -81,6 +84,18 @@ export function App() {
     setPages(p);
     setActive(p[0]!.id);
     changeSettings(s);
+  };
+  // Yer imi içe aktarma: yalnızca ekler (yeni sayfa ya da bu sayfa), tek tıkla geri alınır.
+  const addImported = (groups: ImportGroup[], target: 'new' | 'current') => {
+    const items: Item[] = groups.map((g) => ({ ...newGroup(g.title), links: sanitizeLinks(g.links) })).slice(0, 200);
+    const label = `${items.length} klasör, ${countLinks(groups)} link eklendi`;
+    if (target === 'new') {
+      const np = { ...newPage('Yer imleri'), items };
+      withUndo(label, [...pages, np]);
+      setActive(np.id);
+    } else {
+      withUndo(label, pages.map((p) => (p.id === page.id ? { ...p, items: [...p.items, ...items].slice(0, 200) } : p)));
+    }
   };
   const uploadImage = async (file: File): Promise<string | undefined> => {
     try {
@@ -225,6 +240,7 @@ export function App() {
     );
 
   return (
+    <RegionContext.Provider value={resolveRegion(settings.region, navigator.language)}>
     <>
       {background}
       <main>
@@ -301,7 +317,8 @@ export function App() {
         </button>
       </div>
       {gallery && <WidgetGallery onAdd={addWidget} onClose={() => setGallery(false)} />}
-      {settingsOpen && <Settings settings={settings} pages={pages} imageMissing={imageMissing} onChange={changeSettings} onImport={importAll} onUploadImage={uploadImage} onRemoveImage={removeImage} onClose={closeSettings} />}
+      {settingsOpen && <Settings settings={settings} pages={pages} imageMissing={imageMissing} onChange={changeSettings} onImport={importAll} onAddImported={addImported} onUploadImage={uploadImage} onRemoveImage={removeImage} onClose={closeSettings} />}
     </>
+    </RegionContext.Provider>
   );
 }

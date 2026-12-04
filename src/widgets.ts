@@ -3,7 +3,7 @@
 import type { IconName } from './icons';
 import type { Size, WidgetType } from './types';
 
-export const WIDGET_TYPES: WidgetType[] = ['clock', 'todo', 'notes', 'pomodoro', 'countdown', 'weather'];
+export const WIDGET_TYPES: WidgetType[] = ['clock', 'todo', 'notes', 'pomodoro', 'countdown', 'weather', 'calendar'];
 
 export const WIDGETS: Record<WidgetType, { name: string; desc: string; size: Size; icon: IconName }> = {
   clock: { name: 'Saat ve tarih', desc: 'Büyük saat, tarih ve istediğin saat dilimleri.', size: 'S', icon: 'clock' },
@@ -11,6 +11,7 @@ export const WIDGETS: Record<WidgetType, { name: string; desc: string; size: Siz
   notes: { name: 'Notlar', desc: 'Kendiliğinden kaydedilen serbest not alanı.', size: 'S', icon: 'notes' },
   pomodoro: { name: 'Pomodoro', desc: 'Odak ve mola zamanlayıcısı; yenilesen de devam eder.', size: 'S', icon: 'clock-play' },
   countdown: { name: 'Sayaç', desc: 'Bir tarihe ne kadar kaldığını gösterir.', size: 'S', icon: 'hourglass' },
+  calendar: { name: 'Takvim', desc: 'Aylık takvim; bugün vurgulu, hafta başlangıcı Ayarlar > Bölge\'den.', size: 'S', icon: 'calendar' },
   weather: { name: 'Hava durumu', desc: 'Şehrin için güncel durum ve 3 günlük tahmin (open-meteo.com).', size: 'S', icon: 'temperature-sun' },
 };
 
@@ -30,6 +31,7 @@ export function defaultConfig(type: WidgetType): unknown {
     case 'notes': return { text: '' } satisfies NotesConfig;
     case 'pomodoro': return { work: 25, brk: 5, mode: 'work', endsAt: null, left: null } satisfies PomodoroConfig;
     case 'countdown': return { name: '', target: '' } satisfies CountdownConfig;
+    case 'calendar': return {};
     case 'weather': return { city: '', lat: null, lon: null, ack: false, cache: null } satisfies WeatherConfig;
   }
 }
@@ -63,6 +65,8 @@ export function sanitizeConfig(type: WidgetType, raw: unknown): unknown {
       };
     case 'countdown':
       return { name: text(r.name, 80), target: /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(String(r.target)) ? String(r.target) : '' };
+    case 'calendar':
+      return {};
     case 'weather': {
       const c = obj(r.cache);
       const days = (Array.isArray(c.days) ? c.days : []).slice(0, 3).map((x) => { const o = obj(x); return { d: text(o.d, 10), min: num(o.min, -90, 70, 0), max: num(o.max, -90, 70, 0), code: num(o.code, 0, 99, 0) }; });

@@ -20,7 +20,7 @@
 | `alarms` | zorunlu | Yedek/sync/yenileme zamanlayıcıları | Kurulumda |
 | `contextMenus` | zorunlu | "Tabora'ya ekle" | Kurulumda |
 | `activeTab` | zorunlu | Popup'tan geçerli sekmeyi ekleme | Kullanıcı eylemiyle |
-| `bookmarks` | **optional** | Palet kaynağı + içe aktarma/onboarding | Kullanıcı özelliği açınca |
+| `bookmarks` | **optional** *(uygulandı)* | Ayarlar > Veri > "Yer imlerini içe aktar"; okuma yalnızca kullanıcı tıklayınca, bir kez izin istenir | `optional_permissions`; ağ isteği yok, yalnızca ekleme yapar |
 | `history` | **optional** | Palet kaynağı | Aynı |
 | `topSites` | **optional** | "Sık kullanılanlar" önerisi | Aynı |
 | `tabs` | **optional** | Oturum kaydet/geri yükle, sekme arama | Aynı |

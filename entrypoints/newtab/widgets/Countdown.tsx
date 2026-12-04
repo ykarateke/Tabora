@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import type { CountdownConfig } from '../../../src/widgets';
+import { formatDate } from '../../../src/region';
+import { useRegion } from '../useRegion';
 import type { WidgetProps } from './registry';
 
 export default function Countdown({ config, onConfig }: WidgetProps) {
   const c = config as CountdownConfig;
+  const reg = useRegion();
   const [now, setNow] = useState(Date.now());
   const [open, setOpen] = useState(!c.target);
 
@@ -21,6 +24,7 @@ export default function Countdown({ config, onConfig }: WidgetProps) {
     <div class="w-count">
       <button class="w-gear" aria-label="Sayaç ayarları" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="settings" size={15} /></button>
       {c.name && <div class="sub">{c.name}</div>}
+      {!Number.isNaN(target) && <div class="sub">{formatDate(new Date(target), reg.order)}</div>}
       {Number.isNaN(target) ? (
         <p class="w-empty">Bir hedef tarih seç.</p>
       ) : diff <= 0 ? (

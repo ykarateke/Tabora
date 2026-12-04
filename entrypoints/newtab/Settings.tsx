@@ -3,6 +3,9 @@ import { buildExport, parseImport } from '../../src/backup';
 import { DEFAULT_CARD, glassContrast, matchPreset, PRESETS, SWATCHES, type CardStyle } from '../../src/cardstyle';
 import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
 import { PALETTES } from '../../src/palettes';
+import { SUPPORT_URL } from '../../src/about';
+import { countLinks, parseNetscapeHtml, toGroups, type BNode, type ImportGroup } from '../../src/bookmarks';
+import { detectRegion, formatDate, resolveRegion, tempLabel, type Region } from '../../src/region';
 import { ENGINES, type EngineId, type Settings as S, type ThemePref } from '../../src/settings';
 import type { Page } from '../../src/types';
 import { Icon } from './Icon';
@@ -15,6 +18,7 @@ interface Props {
   onUploadImage: (file: File) => Promise<string | undefined>;
   onRemoveImage: () => void;
   onImport: (pages: Page[], settings: S) => void;
+  onAddImported: (groups: ImportGroup[], target: 'new' | 'current') => void;
   onClose: () => void;
 }
 
@@ -24,9 +28,13 @@ const previewFill = (c: CardStyle) => {
   return `rgba(${r}, ${g}, ${b}, ${c.opacity})`;
 };
 
+type Tab = 'gorunum' | 'kartlar' | 'duzen' | 'bolge' | 'veri' | 'hakkinda';
+const TABS: [Tab, string][] = [['gorunum', 'Görünüm'], ['kartlar', 'Kartlar'], ['duzen', 'Düzen ve arama'], ['bolge', 'Bölge ve biçim'], ['veri', 'Veri'], ['hakkinda', 'Hakkında']];
+const TAB_KEY = 'tabora:tab';
+
 const THEMES: [ThemePref, string][] = [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']];
 
-export function Settings({ settings, pages, imageMissing, onChange, onImport, onUploadImage, onRemoveImage, onClose }: Props) {
+export function Settings({ settings, pages, imageMissing, onChange, onImport, onAddImported, onUploadImage, onRemoveImage, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const imgFile = useRef<HTMLInputElement>(null);
@@ -34,6 +42,22 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
   const [imgMsg, setImgMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [tab, setTabState] = useState<Tab>(() => {
+    try { const t = sessionStorage.getItem(TAB_KEY); return TABS.some(([id]) => id === t) ? (t as Tab) : 'gorunum'; } catch { return 'gorunum'; }
+  });
+  const setTab = (t: Tab) => { setTabState(t); try { sessionStorage.setItem(TAB_KEY, t); } catch {} };
+  const [adv, setAdv] = useState(false);
+  const bmFile = useRef<HTMLInputElement>(null);
+  const [bm, setBm] = useState<{ groups: ImportGroup[]; picked: boolean[]; target: 'new' | 'current' } | null>(null);
+  const hasBrowserBookmarks = typeof browser !== 'undefined' && !!browser.permissions && !!browser.runtime?.id;
+
+  // Bölge: otomatikken algılanan değerler gösterilir; bir seçeneğe dokunmak elle moda geçirir.
+  const lang = typeof navigator === 'undefined' ? 'tr-TR' : navigator.language;
+  const regionView: Region = settings.region.mode === 'auto' ? detectRegion(lang) : settings.region;
+  const setRegion = (patch: Partial<Region>) => onChange({ region: { ...regionView, ...patch, mode: 'manual' } });
+  const resolved = resolveRegion(settings.region, lang);
+  const sample = new Date();
+  const version = (typeof browser !== 'undefined' && browser.runtime?.getManifest?.().version) || '—';
 
   const setType = (patch: Partial<TypeStyle>) => onChange({ type: { ...settings.type, ...patch } });
   const setCard = (patch: Partial<CardStyle>) => onChange({ card: { ...settings.card, ...patch } });
@@ -76,6 +100,39 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
     setMsg('Yedek yüklendi.');
   };
 
+  const openPreview = (root: BNode) => {
+    const groups = toGroups(root);
+    if (!groups.length) return setMsg('Aktarılabilecek yer imi bulunamadı (yalnızca http/https adresler alınır).');
+    setBm({ groups, picked: groups.map(() => true), target: 'new' });
+    setMsg('');
+  };
+  const importFromBrowser = async () => {
+    try {
+      // İzin isteği kullanıcı tıklamasının hemen içinde olmalı (önce başka await yok).
+      const ok = await browser.permissions.request({ permissions: ['bookmarks'] });
+      if (!ok) return setMsg('Yer imlerine erişim izni verilmedi. Dilersen "HTML dosyasından" aktarabilirsin.');
+      const tree = await browser.bookmarks.getTree();
+      openPreview({ children: (tree[0]?.children ?? []) as BNode[] });
+    } catch {
+      setMsg('Tarayıcı yer imleri okunamadı. "HTML dosyasından" aktarmayı dene.');
+    }
+  };
+  const importFromHtml = async (e: Event) => {
+    const input = e.currentTarget as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    openPreview(parseNetscapeHtml(await f.text()));
+  };
+  const confirmBookmarks = () => {
+    if (!bm) return;
+    const chosen = bm.groups.filter((_, i) => bm.picked[i]);
+    if (!chosen.length) return;
+    onAddImported(chosen, bm.target);
+    setMsg(`${chosen.length} klasör, ${countLinks(chosen)} link eklendi.`);
+    setBm(null);
+  };
+
   return (
     <>
       <div class="scrim" onClick={onClose} />
@@ -84,7 +141,14 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
           <h2>Ayarlar</h2>
           <button class="x" onClick={onClose} aria-label="Kapat"><Icon name="x" size={16} /></button>
         </header>
-
+        <div class="sbody">
+          <nav class="stabs" role="tablist" aria-orientation="vertical" aria-label="Ayar bölümleri">
+            {TABS.map(([id, name]) => (
+              <button role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} class={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{name}</button>
+            ))}
+          </nav>
+          <div class="spanes">
+        <div class="pane" role="tabpanel" id="pane-gorunum" aria-labelledby="tab-gorunum" hidden={tab !== 'gorunum'}>
         <section>
           <h3>Arka plan</h3>
           <div class="palettes">
@@ -138,6 +202,27 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
           )}
         </section>
 
+        <section>
+          <h3>Tema</h3>
+          <div class="seg" role="group" aria-label="Tema">
+            {THEMES.map(([id, name]) => (
+              <button class={settings.theme === id ? 'on' : ''} aria-pressed={settings.theme === id} onClick={() => onChange({ theme: id })}>{name}</button>
+            ))}
+          </div>
+          <p class="hint">Otomatik: gündüz açık, gece koyu (kendi görselinde görselin parlaklığına göre). Sabit seçersen gökyüzü de hep gündüz ya da hep gece kalır.</p>
+        </section>
+
+        <section>
+          <label class="row">
+            <span>
+              <b>Animasyonlu manzara</b>
+              <small>Kapalıyken düz renk gösterilir, daha az bellek ve işlemci kullanır.</small>
+            </span>
+            <input type="checkbox" role="switch" checked={settings.animated} onChange={(e) => onChange({ animated: (e.currentTarget as HTMLInputElement).checked })} />
+          </label>
+        </section>
+        </div>
+        <div class="pane" role="tabpanel" id="pane-kartlar" aria-labelledby="tab-kartlar" hidden={tab !== 'kartlar'}>
         <section class="card-opts">
           <h3>Kartlar</h3>
           <div class="presets" role="group" aria-label="Hazır kart stilleri">
@@ -198,27 +283,8 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
           {glassContrast() < 3.5 && <p class="msg" role="status">Yazı okunaklı olmayabilir. Saydamlığı azaltmayı dene.</p>}
           {matchPreset(settings.card) !== 'cam' && <button class="link-btn" onClick={() => onChange({ card: DEFAULT_CARD })}>Varsayılana dön</button>}
         </section>
-
-        <section>
-          <h3>Tema</h3>
-          <div class="seg" role="group" aria-label="Tema">
-            {THEMES.map(([id, name]) => (
-              <button class={settings.theme === id ? 'on' : ''} aria-pressed={settings.theme === id} onClick={() => onChange({ theme: id })}>{name}</button>
-            ))}
-          </div>
-          <p class="hint">Otomatik: gündüz açık, gece koyu (kendi görselinde görselin parlaklığına göre). Sabit seçersen gökyüzü de hep gündüz ya da hep gece kalır.</p>
-        </section>
-
-        <section>
-          <label class="row">
-            <span>
-              <b>Animasyonlu manzara</b>
-              <small>Kapalıyken düz renk gösterilir, daha az bellek ve işlemci kullanır.</small>
-            </span>
-            <input type="checkbox" role="switch" checked={settings.animated} onChange={(e) => onChange({ animated: (e.currentTarget as HTMLInputElement).checked })} />
-          </label>
-        </section>
-
+        </div>
+        <div class="pane" role="tabpanel" id="pane-duzen" aria-labelledby="tab-duzen" hidden={tab !== 'duzen'}>
         <section>
           <h3>Düzen</h3>
           <div class="seg" role="group" aria-label="Düzen">
@@ -236,7 +302,47 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
             ))}
           </div>
         </section>
-
+        </div>
+        <div class="pane" role="tabpanel" id="pane-bolge" aria-labelledby="tab-bolge" hidden={tab !== 'bolge'}>
+        <section>
+          <h3>Bölge ve biçim</h3>
+          <label class="row">
+            <span>
+              <b>Otomatik algıla</b>
+              <small>Saat, tarih, hafta ve sıcaklık birimi tarayıcı dilinden ({lang}) alınır.</small>
+            </span>
+            <input type="checkbox" role="switch" aria-label="Bölgeyi otomatik algıla" checked={settings.region.mode === 'auto'} onChange={(e) => onChange({ region: { ...regionView, mode: (e.currentTarget as HTMLInputElement).checked ? 'auto' : 'manual' } })} />
+          </label>
+          <button class="adv" aria-expanded={adv} onClick={() => setAdv(!adv)}>Gelişmiş <Icon name="chevron-down" size={14} /></button>
+          {adv && (
+            <div class="adv-body">
+              <div class="row-seg" role="group" aria-label="Saat biçimi"><span>Saat biçimi</span>
+                <div class="seg">
+                  <button class={regionView.hour === '24' ? 'on' : ''} aria-pressed={regionView.hour === '24'} onClick={() => setRegion({ hour: '24' })}>24 saat</button>
+                  <button class={regionView.hour === '12' ? 'on' : ''} aria-pressed={regionView.hour === '12'} onClick={() => setRegion({ hour: '12' })}>12 saat</button>
+                </div></div>
+              <div class="row-seg" role="group" aria-label="Tarih biçimi"><span>Tarih biçimi</span>
+                <div class="seg">
+                  {([['dmy', 'GG/AA/YYYY'], ['mdy', 'AA/GG/YYYY'], ['ymd', 'YYYY-AA-GG']] as const).map(([id, name]) => (
+                    <button class={regionView.date === id ? 'on' : ''} aria-pressed={regionView.date === id} onClick={() => setRegion({ date: id })}>{name}</button>
+                  ))}
+                </div></div>
+              <div class="row-seg" role="group" aria-label="Hafta başlangıcı"><span>Hafta başlangıcı</span>
+                <div class="seg">
+                  <button class={regionView.week === 'mon' ? 'on' : ''} aria-pressed={regionView.week === 'mon'} onClick={() => setRegion({ week: 'mon' })}>Pazartesi</button>
+                  <button class={regionView.week === 'sun' ? 'on' : ''} aria-pressed={regionView.week === 'sun'} onClick={() => setRegion({ week: 'sun' })}>Pazar</button>
+                </div></div>
+              <div class="row-seg" role="group" aria-label="Sıcaklık"><span>Sıcaklık</span>
+                <div class="seg">
+                  <button class={regionView.unit === 'c' ? 'on' : ''} aria-pressed={regionView.unit === 'c'} onClick={() => setRegion({ unit: 'c' })}>°C</button>
+                  <button class={regionView.unit === 'f' ? 'on' : ''} aria-pressed={regionView.unit === 'f'} onClick={() => setRegion({ unit: 'f' })}>°F</button>
+                </div></div>
+            </div>
+          )}
+          <p class="hint region-sample" aria-label="Örnek">Örnek: {new Intl.DateTimeFormat(resolved.locale, { hour: '2-digit', minute: '2-digit', hour12: resolved.hour12 }).format(sample)} · {formatDate(sample, resolved.order)} · {tempLabel(4, resolved.unit)}</p>
+        </section>
+        </div>
+        <div class="pane" role="tabpanel" id="pane-veri" aria-labelledby="tab-veri" hidden={tab !== 'veri'}>
         <section>
           <h3>Veri</h3>
           <div class="btns">
@@ -247,6 +353,51 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
           <p class="hint">Veriler yalnızca bu tarayıcıda durur. Yedek, sayfalarını ve ayarlarını saklar; arka plan görseli yedeğe girmez.</p>
           {msg && <p class="msg" role="status">{msg}</p>}
         </section>
+
+        <section class="bm-sec">
+          <h3>Yer imlerini içe aktar</h3>
+          <div class="btns">
+            {hasBrowserBookmarks && <button onClick={() => void importFromBrowser()}><Icon name="bookmarks" size={15} /> Tarayıcı yer imlerinden</button>}
+            <button onClick={() => bmFile.current?.click()}><Icon name="file-import" size={15} /> HTML dosyasından</button>
+            <input ref={bmFile} type="file" accept="text/html,.html,.htm" hidden onChange={(e) => void importFromHtml(e)} />
+          </div>
+          <p class="hint">Yer imleri klasör klasör gruplara dönüşür. Mevcut verilerin silinmez, yalnızca eklenir. Tarayıcıdan aktarırken yer imlerini okumak için bir kez izin istenir.</p>
+          {bm && (
+            <div class="bm-preview" role="group" aria-label="İçe aktarılacak klasörler">
+              <ul>
+                {bm.groups.map((g, i) => (
+                  <li>
+                    <label>
+                      <input type="checkbox" checked={bm.picked[i]} onChange={(e) => setBm({ ...bm, picked: bm.picked.map((v, j) => (j === i ? (e.currentTarget as HTMLInputElement).checked : v)) })} />
+                      <Icon name="folder" size={15} /> <span class="bm-t">{g.title}</span> <small>{g.links.length}</small>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div class="row-seg" role="group" aria-label="Hedef"><span>Nereye eklensin?</span>
+                <div class="seg">
+                  <button class={bm.target === 'new' ? 'on' : ''} aria-pressed={bm.target === 'new'} onClick={() => setBm({ ...bm, target: 'new' })}>Yeni sayfa</button>
+                  <button class={bm.target === 'current' ? 'on' : ''} aria-pressed={bm.target === 'current'} onClick={() => setBm({ ...bm, target: 'current' })}>Bu sayfa</button>
+                </div></div>
+              <div class="btns">
+                <button class="primary" disabled={!bm.picked.some(Boolean)} onClick={confirmBookmarks}>İçe aktar ({countLinks(bm.groups.filter((_, i) => bm.picked[i]))} link)</button>
+                <button onClick={() => setBm(null)}>Vazgeç</button>
+              </div>
+            </div>
+          )}
+        </section>
+        </div>
+        <div class="pane" role="tabpanel" id="pane-hakkinda" aria-labelledby="tab-hakkinda" hidden={tab !== 'hakkinda'}>
+        <section>
+          <h3>Destek</h3>
+          <div class="kv"><span>Sürüm</span><b>{version}</b></div>
+          <div class="kv"><span>İletişim</span>{SUPPORT_URL ? <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">Sorun bildir</a> : <b class="soon">Yakında</b>}</div>
+          <p class="hint">Veriler yalnızca bu tarayıcıda durur; hesap ya da sunucu yoktur. Hava durumu widget'ı yalnızca sen şehir seçince open-meteo.com'a istek atar.</p>
+          <p class="hint">Açık kaynak: Tabler Icons (MIT), Simple Icons (CC0), Three.js (MIT).</p>
+        </section>
+        </div>
+          </div>
+        </div>
       </div>
     </>
   );

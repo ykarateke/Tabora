@@ -1,5 +1,6 @@
 import type { IconName } from './icons';
 import { applyCard, DEFAULT_CARD, sanitizeCard, type CardStyle } from './cardstyle';
+import { DEFAULT_REGION, sanitizeRegion, type Region } from './region';
 import { applyType, DEFAULT_TYPE, sanitizeType, type TypeStyle } from './typestyle';
 import { applyMode, modeFromImage, paletteById, PALETTES } from './palettes';
 import { isHex, type ImageLook } from './wallpaper';
@@ -22,10 +23,11 @@ export interface Settings {
   layout: 'free' | 'auto';
   card: CardStyle;
   type: TypeStyle;
+  region: Region;
 }
 export const DEFAULTS: Settings = {
   palette: 'murekkep', theme: 'auto', animated: true, engine: 'google',
-  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD, type: DEFAULT_TYPE,
+  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD, type: DEFAULT_TYPE, region: DEFAULT_REGION,
 };
 
 const clamp = (v: unknown, min: number, max: number, d: number) =>
@@ -55,6 +57,7 @@ export function sanitize(raw: unknown): Settings {
     layout: r.layout === 'auto' ? 'auto' : 'free',
     card: sanitizeCard(r.card),
     type: sanitizeType(r.type),
+    region: sanitizeRegion(r.region),
   };
 }
 

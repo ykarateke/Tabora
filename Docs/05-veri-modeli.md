@@ -126,3 +126,4 @@ Görseller: `wallpapers/` ile ZIP paket (JSON + dosyalar) ya da küçültülmü�
 
 `Item.span?` (1–8) serbest genişlik; `GroupItem.type?` kart başına kısmi yazı stili; `Settings.type` genel yazı stili. Yoksa eski davranış geçerli.
 `Item.w?` (150–2400 px) piksel genişliği; varsa `span`/`size`'a üstündür.
+`Settings.region` (mode, hour, date, week, unit) bölge ve biçim ayarı; `WidgetType` `calendar` eklendi (config boş).

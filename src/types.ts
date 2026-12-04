@@ -1,7 +1,7 @@
 import type { TypeStyle } from './typestyle';
 // Docs/05 veri modeli: Page > Item (grup ya da widget) > Link. Sıra = ızgaradaki sıra.
 export type Size = 'S' | 'M' | 'L';
-export type WidgetType = 'clock' | 'todo' | 'notes' | 'pomodoro' | 'countdown' | 'weather';
+export type WidgetType = 'clock' | 'todo' | 'notes' | 'pomodoro' | 'countdown' | 'weather' | 'calendar';
 
 // 'icon': ikon paketinden seçilen tek renk SVG (data URL, CSS mask ile çizilir); 'image': kullanıcının küçük görseli.
 export type LinkIcon = { type: 'icon'; value: string; name?: string } | { type: 'image'; value: string };

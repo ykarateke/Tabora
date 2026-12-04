@@ -1,9 +1,15 @@
 // Arayüz ikonları: Tabler Icons (MIT) + DuckDuckGo/Brave için Simple Icons (CC0), derleme zamanında ham SVG olarak gömülür.
 import brand_bing from '@tabler/icons/outline/brand-bing.svg?raw';
 import brand_google from '@tabler/icons/outline/brand-google.svg?raw';
+import bookmarks from '@tabler/icons/outline/bookmarks.svg?raw';
+import calendar from '@tabler/icons/outline/calendar.svg?raw';
 import check from '@tabler/icons/outline/check.svg?raw';
 import checklist from '@tabler/icons/outline/checklist.svg?raw';
 import chevron_down from '@tabler/icons/outline/chevron-down.svg?raw';
+import chevron_left from '@tabler/icons/outline/chevron-left.svg?raw';
+import chevron_right from '@tabler/icons/outline/chevron-right.svg?raw';
+import file_import from '@tabler/icons/outline/file-import.svg?raw';
+import folder from '@tabler/icons/outline/folder.svg?raw';
 import clock from '@tabler/icons/outline/clock.svg?raw';
 import clock_play from '@tabler/icons/outline/clock-play.svg?raw';
 import cloud from '@tabler/icons/outline/cloud.svg?raw';
@@ -32,7 +38,7 @@ import brave from './icons/brands/brave.svg?raw';
 import duckduckgo from './icons/brands/duckduckgo.svg?raw';
 
 const OUTLINE = {
-  'brand-bing': brand_bing, 'brand-google': brand_google, check, checklist, 'chevron-down': chevron_down, clock, 'clock-play': clock_play,
+  'brand-bing': brand_bing, 'brand-google': brand_google, bookmarks, calendar, check, checklist, 'chevron-down': chevron_down, 'chevron-left': chevron_left, 'chevron-right': chevron_right, 'file-import': file_import, folder, clock, 'clock-play': clock_play,
   cloud, 'cloud-fog': cloud_fog, 'cloud-rain': cloud_rain, 'cloud-storm': cloud_storm, confetti, dots, 'grip-vertical': grip_vertical,
   hourglass, lock, 'lock-open': lock_open, 'menu-2': menu_2, 'mood-smile': mood_smile, notes, pencil, photo, plus, search, settings, snowflake, sun, 'temperature-sun': temperature_sun, x,
 };

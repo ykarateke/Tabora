@@ -135,3 +135,18 @@ Ayarlar → **Kartlar**: kart ve widget'ların, sayfa hapının, arama çubuğun
 
 ### 18.1 Sütundan dar kartlar
 Genişlik tutamacı artık sürekli piksel ayarlar: `Item.w` (grup en az 150 px, widget en az 200 px). Sütun genişliğinin (±10 px) katına yaklaşınca yapışır ve `w` yerine `span` yazılır, böylece düzen hizalı kalır. Dar kart yerleşimde yine en az 1 sütunluk yer tutar (yandaki kart aynı sütuna girmez). Link ekleme formu dar kartta en az 232 px genişliğinde açılır. Boyut menüsündeki Küçük/Orta/Büyük `w` ve `span`'ı temizler.
+
+
+## 19. Ayarlar penceresi
+Ayarlar ekranın ortasında popup olarak açılır (Esc, dış alan ya da × ile kapanır). Solda sekmeler: Görünüm, Kartlar, Düzen ve arama, Bölge ve biçim, Veri, Hakkında. Son açık sekme oturum boyunca hatırlanır. Dar ekranda (<720 px) tam ekran olur, sekmeler üste geçer.
+
+## 20. Bölge ve biçim
+`Settings.region` (`src/region.ts`): saat biçimi (24/12), tarih sırası (GG/AA/YYYY, AA/GG/YYYY, YYYY-AA-GG), hafta başlangıcı (Pzt/Paz), sıcaklık birimi (°C/°F). **Otomatik algıla** açıkken değerler tarayıcı dilinden (`navigator.language`, `Intl`) çıkarılır; Gelişmiş alanından bir seçeneğe dokunmak elle moda geçirir. Saat widget'ı, hava durumu (önbellek °C kalır, gösterim çevrilir), sayaç ve takvim bu ayarı kullanır. Saat widget'ındaki ayrı "24 saat" kutusu kaldırıldı.
+
+**Takvim widget'ı:** aylık görünüm, bugün vurgulu, ay gezinme, başlığa tıklayınca bugüne döner; gün sırası hafta başlangıcına uyar.
+
+## 21. Yer imlerini içe aktarma
+Veri sekmesinde iki yol: **Tarayıcı yer imlerinden** (isteğe bağlı `bookmarks` izni, tıklayınca bir kez istenir) ve **HTML dosyasından** (Chrome/Brave/Firefox "Yer imlerini dışa aktar", izin gerekmez). Her klasör bir gruba dönüşür (iç içe klasör "Üst / Alt" adıyla), yalnızca http/https adresler alınır (bookmarklet, chrome:// vb. atlanır), tekrar eden adresler bir kez eklenir. Önizlemede klasörler seçilir; hedef yeni sayfa ya da bu sayfa. İşlem yalnızca ekler, hiçbir veriyi silmez ve geri alınabilir.
+
+## 22. Hakkında
+Sürüm (manifestten) ve İletişim satırı. İletişim adresi `src/about.ts` içindeki `SUPPORT_URL` ile verilir; boşken "Yakında" görünür.

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { IconName } from '../../../src/icons';
 import { Icon } from '../Icon';
 import type { WeatherCache, WeatherConfig } from '../../../src/widgets';
+import { tempLabel } from '../../../src/region';
+import { useRegion } from '../useRegion';
 import type { WidgetProps } from './registry';
 
 const TTL = 30 * 60_000;
@@ -34,6 +36,7 @@ interface Place { name: string; admin1?: string; country?: string; latitude: num
 
 export default function Weather({ config, onConfig }: WeatherConfigProps) {
   const c = config as WeatherConfig;
+  const reg = useRegion();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Place[]>([]);
   const [busy, setBusy] = useState(false);
@@ -115,11 +118,11 @@ export default function Weather({ config, onConfig }: WeatherConfigProps) {
       <div class="sub">{c.city}</div>
       {w ? (
         <>
-          <div class="now"><span class="ic"><WxIcon code={w.code} size={44} /></span><span class="big">{Math.round(w.temp)}°</span></div>
+          <div class="now"><span class="ic"><WxIcon code={w.code} size={44} /></span><span class="big">{tempLabel(w.temp, reg.unit)}</span></div>
           <div class="sub">{wmo(w.code).label} · rüzgâr {Math.round(w.wind)} km/sa</div>
           <ul class="days">
             {w.days.map((d) => (
-              <li><span>{new Date(d.d + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'short' })}</span><span><WxIcon code={d.code} size={20} /></span><b>{Math.round(d.max)}°</b><small>{Math.round(d.min)}°</small></li>
+              <li><span>{new Date(d.d + 'T12:00').toLocaleDateString(reg.locale, { weekday: 'short' })}</span><span><WxIcon code={d.code} size={20} /></span><b>{tempLabel(d.max, reg.unit)}</b><small>{tempLabel(d.min, reg.unit)}</small></li>
             ))}
           </ul>
           {(stale || error) && <p class="stale">Güncel değil{error ? ` (${error})` : ''}</p>}

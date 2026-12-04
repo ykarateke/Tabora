@@ -27,5 +27,7 @@ export default defineConfig({
     description: 'Yeni sekmeyi kişisel başlangıç sayfasına çevir.',
     // Docs/08: zorunlu izinler minimumda; diğerleri sonra optional_permissions ile.
     permissions: ['storage', 'favicon'],
+    // Yer imi içe aktarma tıklanınca istenir (kurulumda uyarı çıkmaz).
+    optional_permissions: ['bookmarks'],
   },
 });
