@@ -1,7 +1,8 @@
 {
   "name": "tabora",
+  "description": "Open-source new-tab extension: a customizable start page with a snap-to-grid dashboard, widgets and an animated day/night landscape.",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -22,5 +23,15 @@
     "@tabler/icons": "^3.55.0",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2"
-  }
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/ykarateke/Tabora#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ykarateke/Tabora.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ykarateke/Tabora/issues"
+  },
+  "packageManager": "pnpm@11.25.0"
 }

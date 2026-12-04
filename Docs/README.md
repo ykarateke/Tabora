@@ -30,3 +30,7 @@ Tabora, tarayıcının "Yeni Sekme" sayfasını kişisel bir **başlangıç merk
 ## Önemli not
 
 Mevcut Tabora'nın kaynak kodu proje dizininde yok; yalnızca bir ekran görüntüsü var. Bu yüzden mevcut teknoloji yığınına dair hiçbir şey **varsayılmadı**; [Doküman 11](11-teknoloji-ve-repo-yapisi.md) sıfırdan öneri sunar. Mevcut kod tabanı varsa Doküman 04/05/11 ona göre uyarlanmalıdır. Bekleyen kararlar [Doküman 16](16-kararlar-ve-riskler.md) içinde işaretlidir.
+
+## Görseller
+
+Ekran görüntüsü [`images/`](images/) klasöründedir (ana `README.md` kullanır): `newtab-dark.png`. Depoya yalnızca kişisel veri içermediği onaylanan görüntüler eklenir.

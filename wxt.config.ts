@@ -25,6 +25,7 @@ export default defineConfig({
   manifest: {
     name: 'Tabora',
     description: 'Yeni sekmeyi kişisel başlangıç sayfasına çevir.',
+    homepage_url: 'https://github.com/ykarateke/Tabora',
     // Docs/08: zorunlu izinler minimumda; diğerleri sonra optional_permissions ile.
     permissions: ['storage', 'favicon', 'activeTab'],
     // Ctrl+Shift+P (macOS: Command+Shift+P): açık sekmeyi hızlı kaydet popup'ını açar.

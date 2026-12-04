@@ -1,0 +1,73 @@
+name: Release
+
+# Every push to main builds the extension and publishes a GitHub Release.
+# Version = <major.minor from package.json>.<number of commits on main>, e.g. 0.1.57.
+# The workflow never commits back to the repository, so it cannot trigger itself.
+# To bump major/minor, edit "version" in package.json (e.g. 0.1.0 -> 0.2.0).
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'Docs/**'
+      - '**/*.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: write # create releases and tags
+
+concurrency:
+  group: release
+  cancel-in-progress: false # never cancel a release halfway; queue instead
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: the commit count is part of the version
+
+      - uses: pnpm/action-setup@v4 # pnpm version comes from "packageManager" in package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Compute version
+        id: version
+        run: |
+          BASE=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          COUNT=$(git rev-list --count HEAD)
+          echo "version=${BASE}.${COUNT}" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp version into the build (working copy only, not committed)
+        run: npm pkg set version="${{ steps.version.outputs.version }}"
+
+      - name: Build and zip
+        run: pnpm zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          ZIP=".output/tabora-${VERSION}-chrome.zip"
+          test -f "$ZIP" || { echo "::error::Expected $ZIP was not produced"; ls -la .output; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists (re-run): replacing the asset."
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" \
+              --target "$GITHUB_SHA" \
+              --title "Tabora v${VERSION}" \
+              --generate-notes \
+              --latest
+          fi
