@@ -21,6 +21,7 @@
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "@tabler/icons": "^3.55.0",
+    "@types/node": "^22.20.7",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2"
   },
