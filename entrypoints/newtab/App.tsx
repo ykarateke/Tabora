@@ -229,6 +229,7 @@ export function App() {
       {background}
       <main>
         <header class="topbar">
+          <div class="pages-zone">
           <nav class="pages" aria-label="Sayfalar">
             {pages.map((p) =>
               renamingPage === p.id ? (
@@ -261,6 +262,7 @@ export function App() {
             )}
             <button class="tab plus" onClick={addPage} aria-label="Sayfa ekle">+</button>
           </nav>
+          </div>
           <SearchBar pages={pages} engine={settings.engine} onEngine={(engine) => changeSettings({ engine })} />
         </header>
 

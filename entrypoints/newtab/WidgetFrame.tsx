@@ -35,7 +35,7 @@ export function WidgetFrame({ item, onSize, onLock, onPaint, onDelete, onNudge, 
   };
 
   return (
-    <article ref={card} class={menu ? 'card widget raised' : 'card widget'} style={item.color ? cardVars(item.color, item.tint) : undefined}>
+    <article ref={card} class={`card widget${menu ? ' raised' : ''}${item.locked ? ' locked' : ''}`} style={item.color ? cardVars(item.color, item.tint) : undefined}>
       <header
         draggable={!item.locked}
         tabIndex={0}
