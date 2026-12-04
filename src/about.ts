@@ -1,2 +1,3 @@
-// Destek bağlantısı (ör. GitHub "Sorun bildir"); boşsa Hakkında'da "Yakında" gösterilir.
-export const SUPPORT_URL = '';
+// Proje bağlantıları (Hakkında sekmesi).
+export const REPO_URL = 'https://github.com/ykarateke/Tabora';
+export const ISSUES_URL = `${REPO_URL}/issues`;

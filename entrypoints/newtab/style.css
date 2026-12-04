@@ -203,7 +203,7 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 .addtile.empty { padding: 28px 14px; }
 
 /* ---- Kart menüsü ve link formu ---- */
-.cardmenu { right: 6px; top: 38px; margin: 0; min-width: 230px; display: grid; gap: 2px; z-index: 40; }
+.cardmenu { right: 6px; top: 38px; margin: 0; min-width: 230px; display: grid; gap: 2px; z-index: 40; max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .row-seg { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; font-size: 13px; color: var(--text-2); }
 .pop .row-seg button { width: auto; }
 .seg button { padding: 5px 10px; }
@@ -352,7 +352,7 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 body.dragging .free, body.resizing .free { background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 1.5px, transparent 2.2px); background-size: var(--cw) var(--rh); background-position: calc(-8px - var(--cw) / 2) calc(-8px - var(--rh) / 2); }
 body.resizing { cursor: ew-resize; user-select: none; }
 .row-type { display: grid; gap: 6px; padding: 6px 12px 8px; font-size: 13px; color: var(--text-2); }
-.row-type label { display: grid; grid-template-columns: 54px 1fr 34px; align-items: center; gap: 8px; }
+.row-type label { display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 8px; }
 .row-type b { font-weight: 500; color: var(--text); text-align: right; }
 .row-type button { justify-self: start; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12px; }
 
@@ -431,3 +431,44 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .trash-list button.danger { padding: 4px 6px; }
 /* Sürüklerken/boyutlandırırken kartı sayfanın altına da bırakabilmek için geçici boşluk (normalde kaydırma çıkmaz). */
 body.dragging .free, body.resizing .free { margin-bottom: 240px; }
+
+/* ---- Ayarlar: anlatım, kaydırıcı etiketleri, düğme hizası ---- */
+.drawer .lead { margin: -4px 0 12px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.drawer h4 { margin: 18px 0 8px; font: 700 13px/1.2 var(--sans); color: var(--text-2); }
+.drawer .hint b, .drawer .lead b { color: var(--text); font-weight: 600; }
+.slider .sl-top b { color: var(--text); font-weight: 600; }
+.slider .sl-ends { font-size: 11px; color: var(--text-2); }
+.slider .sl-ends i { font-style: normal; }
+.slider input[type=range] { width: 100%; }
+/* ikon + metin içeren düğmeler tek satırda, dikey ortalı (ikon yukarı kaçmasın) */
+.btns button, .primary, .link-btn, .adv, .trash-list button, .more-links { display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; }
+.btns button svg, .primary svg, .adv svg, .seg button svg, .chip svg { flex: none; }
+.more-links { justify-content: flex-start; }
+.btns button, .btns .primary { min-height: 36px; }
+.adv { justify-content: flex-start; }
+.kv { gap: 12px; }
+.kv a { color: var(--sun); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; text-align: right; }
+.kv b { overflow-wrap: anywhere; text-align: right; }
+.bm-preview label { min-width: 0; }
+.bm-preview li small, .trash-list small { flex: none; white-space: nowrap; }
+.spanes section, .spanes .pane { min-width: 0; }
+.spanes .row-seg { flex-wrap: wrap; row-gap: 6px; }
+.spanes .row-seg > span { flex: 1 1 140px; }
+.spanes .seg { max-width: 100%; }
+.spanes .seg.wrap { row-gap: 0; }
+@media (max-height: 600px) {
+  .drawer { height: 94vh; padding: 14px 16px 14px; }
+  .sbody { flex-direction: column; gap: 8px; }
+  .stabs { width: auto; flex-direction: row; overflow-x: auto; padding: 0 0 4px; }
+  .stabs button { white-space: nowrap; }
+}
+.spanes .row-seg { padding-left: 0; padding-right: 0; }
+/* birincil düğme .btns içinde de turuncu kalsın (yoksa beyaz yazı açık zeminde okunmuyordu) */
+.btns .primary, .btns button.primary { background: var(--sun); border-color: transparent; color: #fff; font-weight: 600; }
+.btns .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--sun) 88%, black); }
+.drawer .swatches { margin-bottom: 14px; }
+/* kart menüsünde tüm renk daireleri + seçici tek satıra sığsın */
+.cardmenu { min-width: 268px; }
+.cardmenu .swatches { gap: 5px; flex-wrap: nowrap; }
+.cardmenu .swatch { width: 22px; height: 22px; flex: none; }
+.cardmenu .swatches input[type=color] { width: 24px; height: 24px; flex: none; }

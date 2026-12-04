@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { SWATCHES } from '../../src/cardstyle';
 import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
+import { gapLabel, linkSizeLabel, weightLabel } from '../../src/labels';
 import type { Size, Tint } from '../../src/types';
 
 interface Props {
@@ -43,12 +44,14 @@ export function CardMenu({ size, onSize, onFit, linkCount, onOpenAll, maxShown, 
       document.removeEventListener('keydown', esc);
     };
   }, []);
-  // Dar ya da kenardaki kartta menü ekran dışına taşmasın: yatayda pencereye sığdır.
+  // Menü her zaman pencerenin içinde kalsın: yatayda ve dikeyde kaydırılır; çok uzunsa kendi içinde kaydırılır (CSS max-height).
   useLayoutEffect(() => {
     const el = box.current!;
     const r = el.getBoundingClientRect();
     const dx = r.left < 8 ? 8 - r.left : r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0;
-    if (dx) el.style.transform = `translateX(${dx}px)`;
+    let dy = r.bottom > innerHeight - 8 ? innerHeight - 8 - r.bottom : 0;
+    if (r.top + dy < 8) dy = 8 - r.top;
+    if (dx || dy) el.style.transform = `translate(${dx}px, ${dy}px)`;
   }, []);
   const run = (fn: () => void) => () => { onClose(); fn(); };
 
@@ -103,18 +106,18 @@ export function CardMenu({ size, onSize, onFit, linkCount, onOpenAll, maxShown, 
       )}
       {onType && (
         <div class="row-type" role="group" aria-label="Kart yazısı">
-          <span>Yazı</span>
-          {([['titleWeight', 'Başlık', 100], ['linkWeight', 'Link', 100], ['linkSize', 'Punto', 1], ['gap', 'Aralık', 1]] as [keyof TypeStyle, string, number][]).map(([k, name, step]) => {
+          <span>Bu kartın yazısı</span>
+          {([['titleWeight', 'Başlık', 100, weightLabel], ['linkWeight', 'Link', 100, weightLabel], ['linkSize', 'Boyut', 1, linkSizeLabel], ['gap', 'Aralık', 1, gapLabel]] as [keyof TypeStyle, string, number, (n: number) => string][]).map(([k, name, step, word]) => {
             const val = type?.[k] ?? (globalType ?? DEFAULT_TYPE)[k];
             return (
-              <label>
+              <label title={String(val)}>
                 <span>{name}</span>
-                <input type="range" min={TYPE_RANGE[k][0]} max={TYPE_RANGE[k][1]} step={step} value={val} aria-label={`${name} yazısı`} onInput={(e) => onType({ ...type, [k]: Number((e.currentTarget as HTMLInputElement).value) })} />
-                <b>{val}</b>
+                <input type="range" min={TYPE_RANGE[k][0]} max={TYPE_RANGE[k][1]} step={step} value={val} aria-label={`${name} yazısı`} aria-valuetext={word(val)} onInput={(e) => onType({ ...type, [k]: Number((e.currentTarget as HTMLInputElement).value) })} />
+                <b>{word(val)}</b>
               </label>
             );
           })}
-          {type && Object.keys(type).length > 0 && <button onClick={() => onType(undefined)}>Genele dön</button>}
+          {type && Object.keys(type).length > 0 && <button onClick={() => onType(undefined)}>Genel ayara dön</button>}
         </div>
       )}
       {children}
