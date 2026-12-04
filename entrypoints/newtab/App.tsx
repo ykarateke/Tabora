@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { delBlob, putBlob } from '../../src/blobstore';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
-import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem, sanitizeLinks } from '../../src/model';
+import { addTrash, entryOf, removeTrash, restoreEntry, type TrashEntry } from '../../src/trash';
+import { loadTrash, saveTrash } from '../../src/store';
+import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem, sanitizeLinks, sanitizePages } from '../../src/model';
 import { countLinks, type ImportGroup } from '../../src/bookmarks';
 import { resolveRegion } from '../../src/region';
 import { RegionContext } from './useRegion';
 import { applyLook, loadMirror, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
 import { loadPages, savePages } from '../../src/store';
 import { currentHour } from '../../src/time';
-import type { GroupItem, Item, Page, Size, WidgetItem, WidgetType } from '../../src/types';
+import type { GroupItem, Item, Link, Page, Size, WidgetItem, WidgetType } from '../../src/types';
 import { processImage } from '../../src/wallpaper';
 import { WIDGETS } from '../../src/widgets';
 import { FabMenu } from './FabMenu';
 import { Icon } from './Icon';
 import { Grid } from './Grid';
-import { FreeGrid } from './FreeGrid';
+import { FreeGrid, type GridApi } from './FreeGrid';
+import { SIZE_W } from '../../src/grid';
 import { GroupCard } from './GroupCard';
 import { SearchBar } from './SearchBar';
 import { Settings } from './Settings';
@@ -25,7 +28,7 @@ import { WidgetFrame } from './WidgetFrame';
 import { WidgetGallery } from './WidgetGallery';
 import { WidgetBody } from './widgets/registry';
 
-interface UndoToast { label: string; snap: Page[]; active: string; key: number }
+interface UndoToast { label: string; snap: Page[]; active: string; key: number; trashId?: string }
 
 export function App() {
   const [pages, setPages] = useState<Page[]>([]);
@@ -37,9 +40,11 @@ export function App() {
   const [imageVersion, setImageVersion] = useState(0);
   const [imageMissing, setImageMissing] = useState(false);
   const [toast, setToast] = useState<UndoToast | null>(null);
+  const [trash, setTrash] = useState<TrashEntry[]>([]);
   const [newId, setNewId] = useState<string | null>(null);
   const [renamingPage, setRenamingPage] = useState<string | null>(null);
   const fab = useRef<HTMLButtonElement>(null);
+  const gridApi = useRef<GridApi | null>(null);
   const tabTimer = useRef(0);
   const [hour, setHour] = useState(currentHour);
 
@@ -48,8 +53,27 @@ export function App() {
     return () => clearInterval(id);
   }, [settings]);
 
+  // Başka bir bağlam (hızlı kaydet popup'ı) depoyu değiştirirse benimse; yazı yazılırken bekle, kendi yazmamızı yoksay.
+  const pagesRef = useRef<Page[]>([]);
+  pagesRef.current = pages;
   useEffect(() => {
-    Promise.all([loadPages(), loadSettings()]).then(([p, s]) => {
+    if (!loaded || typeof browser === 'undefined' || !browser.storage?.onChanged) return;
+    const adopt = (raw: unknown, tries = 0) => {
+      const next = sanitizePages(raw);
+      if (!next.length || JSON.stringify(next) === JSON.stringify(pagesRef.current)) return;
+      const el = document.activeElement;
+      if (tries < 10 && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) { setTimeout(() => adopt(raw, tries + 1), 600); return; }
+      setPages(next);
+      setActive((cur) => (next.some((p) => p.id === cur) ? cur : next[0]!.id));
+    };
+    const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => { if (area === 'local' && changes.pages) adopt(changes.pages.newValue); };
+    browser.storage.onChanged.addListener(onChanged as never);
+    return () => browser.storage.onChanged.removeListener(onChanged as never);
+  }, [loaded]);
+
+  useEffect(() => {
+    Promise.all([loadPages(), loadSettings(), loadTrash()]).then(([p, s, t]) => {
+      setTrash(t);
       setPages(p);
       setActive(p[0]!.id);
       setSettings(s);
@@ -122,15 +146,26 @@ export function App() {
   const setItems = (fn: (items: Item[]) => Item[]) =>
     setPages(pages.map((p) => (p.id === page.id ? { ...p, items: fn(p.items) } : p)));
   // Geri alınabilir yıkıcı işlem: önce anlık görüntü al, sonra uygula.
-  const withUndo = (label: string, next: Page[]) => {
-    setToast({ label, snap: pages, active: page.id, key: Date.now() });
+  const putTrash = (next: TrashEntry[]) => { setTrash(next); void saveTrash(next); };
+  const withUndo = (label: string, next: Page[], entry?: TrashEntry) => {
+    if (entry) putTrash(addTrash(trash, entry));
+    setToast({ label, snap: pages, active: page.id, key: Date.now(), trashId: entry?.id });
     setPages(next);
   };
   const undo = () => {
     if (!toast) return;
+    if (toast.trashId) putTrash(removeTrash(trash, toast.trashId));
     setPages(toast.snap);
     setActive(toast.snap.some((p) => p.id === toast.active) ? toast.active : toast.snap[0]!.id);
     setToast(null);
+  };
+  const restoreFromTrash = (id: string) => {
+    const e = trash.find((x) => x.id === id);
+    if (!e) return;
+    const r = restoreEntry(pages, e, page.id);
+    setPages(r.pages);
+    putTrash(removeTrash(trash, id));
+    if (e.kind === 'page') setActive(r.pageId);
   };
 
   const patchItem = <T extends Item>(id: string, patch: Partial<T>, undoLabel?: string) => {
@@ -139,7 +174,17 @@ export function App() {
     else setPages(next);
   };
   const deleteItem = (it: Item) =>
-    withUndo(it.kind === 'group' ? 'Grup silindi' : 'Widget silindi', pages.map((p) => (p.id === page.id ? { ...p, items: p.items.filter((x) => x.id !== it.id) } : p)));
+    withUndo(
+      it.kind === 'group' ? 'Grup silindi' : 'Widget silindi',
+      pages.map((p) => (p.id === page.id ? { ...p, items: p.items.filter((x) => x.id !== it.id) } : p)),
+      entryOf(it.kind, it.kind === 'group' ? it.title : WIDGETS[it.type].name, it, { pageId: page.id }),
+    );
+  const removeLinkFrom = (g: GroupItem, link: Link) =>
+    withUndo(
+      'Link silindi',
+      pages.map((p) => (p.id === page.id ? { ...p, items: p.items.map((x) => (x.id === g.id && x.kind === 'group' ? { ...x, links: x.links.filter((l) => l.id !== link.id) } : x)) } : p)),
+      entryOf('link', link.title, link, { pageId: page.id, groupId: g.id }),
+    );
 
   const addGroup = () => {
     const g = newGroup('Yeni grup');
@@ -159,22 +204,20 @@ export function App() {
   const deletePage = () => {
     if (pages.length < 2) return;
     const rest = pages.filter((p) => p.id !== page.id);
-    withUndo('Sayfa silindi', rest);
+    withUndo('Sayfa silindi', rest, entryOf('page', page.name, page));
     setActive(rest[0]!.id);
   };
 
   const onMoveItem = (id: string, before: string | null) => setPages(moveItem(pages, id, page.id, before));
   const onMoveLink = (linkId: string, toGroup: string, before: string | null) => setPages(moveLink(pages, linkId, toGroup, before));
   const free = settings.layout === 'free';
-  // Serbest düzende kart bir sütun / 40 px kayar; otomatik düzende sırası değişir.
+  // Parsel ızgarasında kart bir hücre kayar (yer boşsa); otomatik düzende sırası değişir. Hiçbir kart itilmez.
   const nudgeItem = (id: string, axis: 'x' | 'y', dir: -1 | 1) =>
-    free
-      ? setItems((items) => items.map((it) => (it.id === id && it.col !== undefined && it.y !== undefined ? (axis === 'x' ? { ...it, col: Math.max(0, it.col + dir) } : { ...it, y: Math.max(0, it.y + dir * 40) }) : it)))
-      : setItems((items) => nudge(items, id, dir));
+    free ? gridApi.current?.nudge(id, axis, dir) : setItems((items) => nudge(items, id, dir));
   const toEdge = (id: string, end: boolean) =>
-    free
-      ? setItems((items) => items.map((it) => (it.id === id ? (end ? { ...it, col: undefined, y: undefined, ox: undefined } : { ...it, col: 0, y: 0, ox: undefined }) : it)))
-      : setPages(moveItem(pages, id, page.id, end ? null : page.items[0]?.id ?? null));
+    free ? gridApi.current?.toEdge(id, end) : setPages(moveItem(pages, id, page.id, end ? null : page.items[0]?.id ?? null));
+  const setSize = (it: Item, size: Size) =>
+    free ? gridApi.current?.setSize(it.id, size) : patchItem(it.id, { size, at: it.at ? { ...it.at, w: SIZE_W[size] } : undefined });
   const nudgeLink = (g: GroupItem, id: string, dir: -1 | 1) => patchItem<GroupItem>(g.id, { links: nudge(g.links, id, dir) });
 
   // ---- Sekmelere sürükle-bırak ----
@@ -218,16 +261,20 @@ export function App() {
         autoEdit={it.id === newId}
         onChange={(patch, label) => patchItem<GroupItem>(it.id, patch, label)}
         onDelete={() => deleteItem(it)}
+        onRemoveLink={(l) => removeLinkFrom(it, l)}
         onMoveLink={onMoveLink}
         onNudgeLink={(id, dir) => nudgeLink(it, id, dir)}
         onNudgeItem={(axis, dir) => nudgeItem(it.id, axis, dir)}
+        onSize={(size: Size) => setSize(it, size)}
+        onFit={free ? () => gridApi.current?.fit(it.id) : undefined}
         onFirst={() => toEdge(it.id, false)}
         onLast={() => toEdge(it.id, true)}
       />
     ) : (
       <WidgetFrame
         item={it}
-        onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size, span: undefined, w: undefined, ox: undefined })}
+        onSize={(size: Size) => setSize(it, size)}
+        onFit={free ? () => gridApi.current?.fit(it.id) : undefined}
         onLock={(locked) => patchItem<WidgetItem>(it.id, { locked: locked ? true : undefined })}
         onPaint={(color, tint) => patchItem<WidgetItem>(it.id, { color, tint })}
         onDelete={() => deleteItem(it)}
@@ -286,8 +333,8 @@ export function App() {
           <FreeGrid
             items={page.items}
             render={renderItem}
-            onPlace={(id, col, y, ox) => setPages(placeItem(pages, id, page.id, col, y, ox))}
-            onResize={(id, patch) => patchItem(id, patch)}
+            onPlace={(id, at) => setPages(placeItem(pages, id, page.id, at))}
+            apiRef={gridApi}
             onAssign={(items) => setItems(() => items)}
             footer={addTile}
           />
@@ -317,7 +364,7 @@ export function App() {
         </button>
       </div>
       {gallery && <WidgetGallery onAdd={addWidget} onClose={() => setGallery(false)} />}
-      {settingsOpen && <Settings settings={settings} pages={pages} imageMissing={imageMissing} onChange={changeSettings} onImport={importAll} onAddImported={addImported} onUploadImage={uploadImage} onRemoveImage={removeImage} onClose={closeSettings} />}
+      {settingsOpen && <Settings settings={settings} pages={pages} imageMissing={imageMissing} onChange={changeSettings} onImport={importAll} onAddImported={addImported} trash={trash} onRestoreTrash={restoreFromTrash} onDeleteTrash={(id) => putTrash(removeTrash(trash, id))} onEmptyTrash={() => putTrash([])} onUploadImage={uploadImage} onRemoveImage={removeImage} onClose={closeSettings} />}
     </>
     </RegionContext.Provider>
   );

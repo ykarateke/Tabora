@@ -1,4 +1,5 @@
 import { isLegacy, newPage, sanitizePages } from './model';
+import { pruneTrash, sanitizeTrash, type TrashEntry } from './trash';
 import type { Page } from './types';
 
 // shortcut: storage.local (10 MB), IndexedDB'ye geçiş Faz 1'de (Docs/05); çoklu sekme senkronu yok.
@@ -27,3 +28,7 @@ export async function loadPages(): Promise<Page[]> {
 }
 
 export const savePages = (pages: Page[]) => write('pages', pages);
+
+// Çöp kutusu (Docs/06 §23): ayrı anahtar, açılışta budanır.
+export const loadTrash = async (): Promise<TrashEntry[]> => pruneTrash(sanitizeTrash(await read<unknown>('trash:v1')));
+export const saveTrash = (t: TrashEntry[]) => write('trash:v1', t);

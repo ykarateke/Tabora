@@ -1,107 +1,179 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, grab } from '../../src/dnd';
-import { autoPlace, bottomOf, GAP, hasPos, resolve, minWidth, snapPos, spanOf, spanPx, widthOf, type Placed } from '../../src/layout';
+import { bottomRow, cellToAt, clampSize, complete, findFree, fits, GAP, growTo, minW, MIN_H, needRows, px, reflow, ROW, SIZE_W, type Cell } from '../../src/grid';
 import { useGridMetrics } from './useGrid';
-import type { Item } from '../../src/types';
+import type { At, Item, Size } from '../../src/types';
 
 const FOOTER_H = 90;
+const EXTRA_ROWS = 5;
+
+// Dışarıdan (kart menüsü, klavye) çağrılan işlemler; hepsi çözülmüş yerleşimi kullanır, hiçbir komşuyu itmez.
+export interface GridApi {
+  nudge: (id: string, axis: 'x' | 'y', dir: -1 | 1) => void;
+  toEdge: (id: string, end: boolean) => void;
+  fit: (id: string) => void;
+  setSize: (id: string, size: Size) => void;
+}
 
 interface Props {
   items: Item[];
   render: (item: Item) => ComponentChildren;
-  onPlace: (id: string, col: number, y: number, ox: number) => void;
-  onResize: (id: string, patch: { span?: number; w?: number }) => void;
-  onAssign: (items: Item[]) => void; // konumu olmayan öğelere otomatik konum verildi
+  onPlace: (id: string, at: At) => void;
+  onAssign: (items: Item[]) => void; // konumsuz/h'siz öğeler tamamlandı (toplu kayıt)
+  apiRef?: { current: GridApi | null };
   footer?: ComponentChildren;
 }
 
-// Serbest düzen: öğeler sütun + y konumuna mutlak yerleşir; kart boş bir yere de bırakılabilir, çakışma alta itilir.
-export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }: Props) {
-  const el = useRef<HTMLDivElement>(null);
-  const [heights, setHeights] = useState<Record<string, number>>({});
-  const [ghost, setGhost] = useState<(Placed & { col: number; y: number; px: number; ox: number }) | null>(null);
-  const [live2, setLive2] = useState<{ id: string; w: number } | null>(null); // sürüklenen genişlik
-  const [lastDropped, setLastDropped] = useState<string | undefined>();
+// Doğal (içeriğe göre) kart yüksekliği: kartı geçici olarak 'auto' yapıp ölçer.
+function naturalHeight(cell: HTMLElement): number | null {
+  const card = cell.querySelector<HTMLElement>('article');
+  if (!card) return null;
+  const body = card.querySelector<HTMLElement>('.links, .w-scroll');
+  const saved = [card.style.height, body?.style.flex ?? '', body?.style.overflow ?? '', body?.style.maxHeight ?? ''] as const;
+  card.style.height = 'auto';
+  if (body) { body.style.flex = 'none'; body.style.overflow = 'visible'; body.style.maxHeight = 'none'; }
+  const h = card.offsetHeight;
+  card.style.height = saved[0];
+  if (body) { body.style.flex = saved[1]; body.style.overflow = saved[2]; body.style.maxHeight = saved[3]; }
+  return h;
+}
+const overflowing = (cell: HTMLElement) => {
+  const body = cell.querySelector<HTMLElement>('.links, .w-scroll');
+  return !!body && body.scrollHeight > body.clientHeight + 1;
+};
 
-  const { wrap, cols, colW, width } = useGridMetrics();
-  // Açılıştaki ilk ölçüm/yerleşim kayması animasyonlanmasın; geçiş yalnızca yerleşim oturduktan sonra.
+// Parsel ızgarası: kartlar sabit hücrelere oturur. Bırakma/boyutlandırma yalnızca o kartı değiştirir, komşu hiç itilmez.
+export function FreeGrid({ items, render, onPlace, onAssign, apiRef, footer }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const { wrap, cols, colW, width } = useGridMetrics('cell');
+  const [ghost, setGhost] = useState<Cell | null>(null);
+  const [liveSize, setLiveSize] = useState<{ id: string; w: number; h: number } | null>(null);
   const [live, setLive] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLive(true), 500); return () => clearTimeout(t); }, []);
 
-  const key = items.map((i) => i.id).join(',');
+  const cells = useMemo(() => reflow(items, cols), [items, cols]);
+  const shown = useMemo(() => (liveSize && cells[liveSize.id] ? { ...cells, [liveSize.id]: { ...cells[liveSize.id]!, w: liveSize.w, h: liveSize.h } } : cells), [cells, liveSize]);
+  const others = (id: string) => Object.entries(cells).filter(([k]) => k !== id).map(([, c]) => c);
+  const rows = bottomRow(Object.values(shown));
+  const height = px.top(rows + EXTRA_ROWS) + FOOTER_H;
+
+  const cellEl = (id: string) => el.current?.querySelector<HTMLElement>(`.fcell[data-id="${id}"]`) ?? null;
+  const rowsOf = (id: string) => { const c = cellEl(id); const h = c ? naturalHeight(c) : null; return h === null ? undefined : needRows(h); };
+
+  // 1) Konumsuz ve h'siz kartlar: ölçülüp tamamlanır (tek seferde kaydedilir). 2) İçerik taşan kartlar altı boşsa uzar.
+  const timer = useRef(0);
+  const check = () => {
+    if (!el.current) return;
+    const pending = items.filter((i) => !i.at || i.at.h === undefined);
+    if (pending.length) {
+      const need: Record<string, number> = {};
+      for (const i of pending) { const r = rowsOf(i.id); if (r !== undefined) need[i.id] = r; }
+      if (pending.every((i) => need[i.id] !== undefined)) onAssign(complete(items, cols, need));
+      return;
+    }
+    let changed = false;
+    const next = items.map((it) => {
+      const cell = cells[it.id], node = cellEl(it.id);
+      if (!cell || !node || it.locked || !overflowing(node)) return it;
+      const want = rowsOf(it.id);
+      if (want === undefined || want <= cell.h) return it;
+      const h = growTo(cell, want, others(it.id), cols);
+      if (h <= cell.h) return it;
+      changed = true;
+      return { ...it, at: { ...cellToAt(cell), h } };
+    });
+    if (changed) onAssign(next);
+  };
+  useLayoutEffect(() => { cancelAnimationFrame(timer.current); timer.current = requestAnimationFrame(check); });
   useEffect(() => {
-    const ro = new ResizeObserver((entries) =>
-      setHeights((prev) => {
-        let changed = false;
-        const next = { ...prev };
-        for (const e of entries) {
-          const id = (e.target as HTMLElement).dataset.id!;
-          const h = Math.round(e.target.getBoundingClientRect().height);
-          if (next[id] !== h) { next[id] = h; changed = true; }
-        }
-        return changed ? next : prev;
-      }),
-    );
-    el.current!.querySelectorAll<HTMLElement>('.fcell-in').forEach((c) => ro.observe(c));
-    return () => ro.disconnect();
-  }, [key]);
+    if (!el.current) return;
+    let t = 0;
+    const mo = new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(check, 120); });
+    mo.observe(el.current, { childList: true, subtree: true, characterData: true });
+    return () => { mo.disconnect(); clearTimeout(t); };
+  });
 
-  // Konumsuz öğeler: yüksekliği ölçüldükten sonra en kısa sütuna yerleştirilir ve kaydedilir.
-  const missing = items.filter((i) => !hasPos(i));
-  useEffect(() => {
-    if (missing.length && missing.every((i) => heights[i.id] !== undefined)) onAssign(autoPlace(items, heights, cols));
-  }, [missing.length, missing.map((m) => m.id).join(','), Object.keys(heights).length, cols]);
+  // ---- Dışarıdan çağrılan işlemler ----
+  const itemOf = (id: string) => items.find((i) => i.id === id);
+  if (apiRef) {
+    apiRef.current = {
+      nudge: (id, axis, dir) => {
+        const it = itemOf(id), cell = cells[id];
+        if (!it || !cell || it.locked) return;
+        const t = { ...cell, c: cell.c + (axis === 'x' ? dir : 0), r: cell.r + (axis === 'y' ? dir : 0) };
+        if (fits(t, others(id), cols)) onPlace(id, cellToAt(t));
+      },
+      toEdge: (id, end) => {
+        const it = itemOf(id), cell = cells[id];
+        if (!it || !cell || it.locked) return;
+        const o = others(id);
+        onPlace(id, cellToAt(end ? { ...cell, c: 0, r: bottomRow(o) } : findFree(cell, o, cols, { c: 0, r: 0 })));
+      },
+      fit: (id) => {
+        const it = itemOf(id), cell = cells[id], want = rowsOf(id);
+        if (!it || !cell || want === undefined || it.locked) return;
+        const h = want >= cell.h ? growTo(cell, want, others(id), cols) : Math.max(MIN_H, want);
+        onPlace(id, cellToAt({ ...cell, h }));
+      },
+      setSize: (id, size) => {
+        const it = itemOf(id), cell = cells[id];
+        if (!it || !cell || it.locked) return;
+        const c = clampSize(cell, { w: SIZE_W[size], h: cell.h }, others(id), cols, { w: minW(it), h: MIN_H });
+        onPlace(id, cellToAt(c));
+      },
+    };
+  }
 
-  const shown = useMemo(() => (live2 ? items.map((i) => (i.id === live2.id ? { ...i, w: live2.w } : i)) : items), [items, live2]);
-  const placed = useMemo(() => resolve(shown, heights, cols, live2?.id ?? lastDropped), [shown, heights, cols, lastDropped, live2]);
-  const bottom = bottomOf(placed);
-  const footerY = bottom + (bottom ? GAP : 0);
-  const height = footerY + FOOTER_H + 240;
-
-  // Sağ kenar tutamacı: sürüklerken sütun sayısı canlı değişir, bırakınca kaydedilir.
-  const startResize = (e: PointerEvent, it: Item, col: number) => {
+  // ---- Boyutlandırma: sağ / alt / köşe tutamaçları, hücreye oturur, komşuda durur ----
+  const startResize = (e: PointerEvent, it: Item, axis: 'w' | 'h' | 'wh') => {
+    const cell = cells[it.id];
+    if (!cell) return;
     e.preventDefault();
     e.stopPropagation();
-    const h = e.currentTarget as HTMLElement;
-    h.setPointerCapture(e.pointerId);
-    const left = (h.parentElement as HTMLElement).getBoundingClientRect().left;
+    const handle = e.currentTarget as HTMLElement;
+    handle.setPointerCapture(e.pointerId);
+    const box = el.current!.getBoundingClientRect();
+    const o = others(it.id);
+    const min = { w: minW(it), h: MIN_H };
     document.body.classList.add('resizing');
-    const ox = it.ox ?? 0;
-    const min = minWidth(it), max = width - (col * (colW + GAP) + ox);
-    // Sütun katlarına yakınsa yapışır (düzen hizalı kalsın); aksi halde serbest piksel genişliği.
-    const widthAt = (x: number) => {
-      const w = Math.max(min, Math.min(max, Math.round(x - left)));
-      if (ox === 0) for (let n = 1; n <= cols - col; n++) if (Math.abs(w - spanPx(n, colW)) <= 10) return spanPx(n, colW);
-      return w;
+    let cur: Cell = cell;
+    const move = (ev: PointerEvent) => {
+      const x = ev.clientX - box.left, y = ev.clientY - box.top;
+      const want = {
+        w: axis === 'h' ? cell.w : Math.round((x - px.left(cell.c, colW) + GAP) / (colW + GAP)),
+        h: axis === 'w' ? cell.h : Math.round((y - px.top(cell.r) + GAP) / (ROW + GAP)),
+      };
+      cur = clampSize(cell, { w: Math.max(min.w, want.w), h: Math.max(min.h, want.h) }, o, cols, min);
+      setLiveSize({ id: it.id, w: cur.w, h: cur.h });
     };
-    let cur = widthOf(it, colW, cols);
-    const move = (ev: PointerEvent) => { cur = widthAt(ev.clientX); setLive2({ id: it.id, w: cur }); };
     const up = () => {
-      h.removeEventListener('pointermove', move);
-      h.removeEventListener('pointerup', up);
-      h.removeEventListener('pointercancel', up);
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
       document.body.classList.remove('resizing');
-      setLive2(null);
-      if (cur === widthOf(it, colW, cols)) return;
-      const n = [1, 2, 3, 4, 5, 6, 7, 8].find((k) => spanPx(k, colW) === cur);
-      onResize(it.id, n ? { span: n, w: undefined } : { w: cur, span: undefined });
+      setLiveSize(null);
+      if (cur.w !== cell.w || cur.h !== cell.h) onPlace(it.id, cellToAt(cur));
     };
-    h.addEventListener('pointermove', move);
-    h.addEventListener('pointerup', up);
-    h.addEventListener('pointercancel', up);
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
   };
 
+  // ---- Sürükle-bırak: iniş yeri = hedefe en yakın BOŞ hücre; kimse itilmez ----
   const itemDrag = (e: DragEvent) => dragging()?.t === 'item' && (e.preventDefault(), true);
-  const target = (e: DragEvent) => {
+  const landing = (e: DragEvent): { it: Item; cell: Cell } | null => {
     const p = dragging();
-    const it = p?.t === 'item' ? items.find((x) => x.id === p.id) : undefined;
-    if (!it) return null;
+    const it = p?.t === 'item' ? itemOf(p.id) : undefined;
+    const cur = it && cells[it.id];
+    if (!it || !cur || it.locked) return null;
     const r = el.current!.getBoundingClientRect();
-    const px = widthOf(it, colW, cols);
-    const pos = snapPos(e.clientX - r.left, e.clientY - r.top, grab(), colW, cols, spanOf(it, cols), it.w !== undefined ? px : undefined);
-    const span = spanOf({ ...it, ox: pos.ox }, cols);
-    return { it, span, px, ...pos, h: heights[it.id] ?? 200 };
+    const g = grab();
+    const near = {
+      c: Math.max(0, Math.min(cols - cur.w, Math.round((e.clientX - r.left - g.dx) / (colW + GAP)))),
+      r: Math.max(0, Math.round((e.clientY - r.top - g.dy) / (ROW + GAP))),
+    };
+    return { it, cell: findFree({ ...cur, ...near }, others(it.id), cols, near) };
   };
 
   return (
@@ -109,40 +181,43 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
     <div
       class={live ? 'free live' : 'free'}
       ref={el}
-      style={{ width: `${width}px`, height: `${height}px` }}
+      style={{ width: `${width}px`, height: `${height}px`, '--cw': `${colW + GAP}px`, '--rh': `${ROW + GAP}px` }}
       onDragOver={(e) => {
         if (!itemDrag(e)) return;
-        const t = target(e);
-        if (t) setGhost({ col: t.col, y: t.y, span: t.span, px: t.px, ox: t.ox, h: t.h });
+        const t = landing(e);
+        setGhost(t?.cell ?? null);
       }}
       onDrop={(e) => {
-        const t = target(e);
+        const t = landing(e);
         if (!t) return;
         e.preventDefault();
-        setLastDropped(t.it.id);
-        onPlace(t.it.id, t.col, t.y, t.ox);
+        onPlace(t.it.id, cellToAt(t.cell));
         setGhost(null);
         endDrag();
       }}
       onDragLeave={(e) => !el.current?.contains(e.relatedTarget as Node) && setGhost(null)}
     >
-      {shown.map((it) => {
-        const p = placed[it.id];
-        const span = spanOf(it, cols);
+      {items.map((it) => {
+        const cell = shown[it.id];
         // Preact 11 sayılara otomatik px eklemez: birimler açıkça yazılır.
-        const w = `${widthOf(it, colW, cols)}px`;
-        const style = p
-          ? { left: `${Math.max(0, Math.min(p.col * (colW + GAP) + (it.ox ?? 0), width - widthOf(it, colW, cols)))}px`, top: `${p.y}px`, width: w }
-          : { left: '0px', top: '0px', width: w, visibility: 'hidden' as const };
+        const style = cell
+          ? { left: `${px.left(cell.c, colW)}px`, top: `${px.top(cell.r)}px`, width: `${px.width(cell.w, colW)}px`, height: `${px.height(cell.h)}px` }
+          : { left: '0px', top: '0px', width: `${px.width(Math.min(SIZE_W[it.size], cols), colW)}px`, height: `${px.height(8)}px`, visibility: 'hidden' as const };
         return (
-          <div key={it.id} class="fcell" style={style}>
-            <div class="fcell-in" data-id={it.id}>{render(it)}</div>
-            {p && !it.locked && <div class={live2?.id === it.id ? 'rz on' : 'rz'} role="separator" aria-orientation="vertical" aria-label="Kart genişliği" draggable={false} onPointerDown={(e) => startResize(e, it, p.col)} />}
+          <div key={it.id} class="fcell" data-id={it.id} style={style}>
+            <div class="fcell-in">{render(it)}</div>
+            {cell && !it.locked && (
+              <>
+                <div class={liveSize?.id === it.id ? 'rz r on' : 'rz r'} role="separator" aria-orientation="vertical" aria-label="Kart genişliği" draggable={false} onPointerDown={(e) => startResize(e, it, 'w')} />
+                <div class={liveSize?.id === it.id ? 'rz b on' : 'rz b'} role="separator" aria-orientation="horizontal" aria-label="Kart yüksekliği" draggable={false} onPointerDown={(e) => startResize(e, it, 'h')} />
+                <div class={liveSize?.id === it.id ? 'rz rb on' : 'rz rb'} aria-label="Kartı boyutlandır" draggable={false} onPointerDown={(e) => startResize(e, it, 'wh')} />
+              </>
+            )}
           </div>
         );
       })}
-      {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP) + ghost.ox}px`, top: `${ghost.y}px`, width: `${ghost.px}px`, height: `${ghost.h}px` }} />}
-      {footer && <div class="fcell ffooter" style={{ left: '0px', top: `${footerY}px`, width: `${colW}px` }}>{footer}</div>}
+      {ghost && <div class="ghost" style={{ left: `${px.left(ghost.c, colW)}px`, top: `${px.top(ghost.r)}px`, width: `${px.width(ghost.w, colW)}px`, height: `${px.height(ghost.h)}px` }} />}
+      {footer && <div class="fcell ffooter" style={{ left: '0px', top: `${px.top(rows) + (rows ? GAP : 0)}px`, width: `${px.width(Math.min(3, cols), colW)}px` }}>{footer}</div>}
     </div>
     </div>
   );

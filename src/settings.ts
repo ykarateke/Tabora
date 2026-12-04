@@ -1,4 +1,4 @@
-import type { IconName } from './icons';
+import { ENGINES, type EngineId } from './engines';
 import { applyCard, DEFAULT_CARD, sanitizeCard, type CardStyle } from './cardstyle';
 import { DEFAULT_REGION, sanitizeRegion, type Region } from './region';
 import { applyType, DEFAULT_TYPE, sanitizeType, type TypeStyle } from './typestyle';
@@ -9,13 +9,7 @@ import { currentHour, isDay } from './time';
 
 export type ThemePref = 'auto' | 'light' | 'dark';
 
-export const ENGINES = {
-  google: { name: 'Google', url: 'https://www.google.com/search?q=', icon: 'brand-google' },
-  duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=', icon: 'duckduckgo' },
-  brave: { name: 'Brave', url: 'https://search.brave.com/search?q=', icon: 'brave' },
-  bing: { name: 'Bing', url: 'https://www.bing.com/search?q=', icon: 'brand-bing' },
-} as const satisfies Record<string, { name: string; url: string; icon: IconName }>;
-export type EngineId = keyof typeof ENGINES;
+export { ENGINES, type EngineId };
 
 export interface Settings {
   palette: string; theme: ThemePref; animated: boolean; engine: EngineId;

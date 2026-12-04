@@ -13,6 +13,7 @@ const loaders: Record<WidgetType, () => Promise<{ default: ComponentType<WidgetP
   countdown: () => import('./Countdown'),
   weather: () => import('./Weather'),
   calendar: () => import('./Calendar'),
+  search: () => import('./Search'),
 };
 
 export function WidgetBody({ type, config, onConfig }: { type: WidgetType } & WidgetProps) {

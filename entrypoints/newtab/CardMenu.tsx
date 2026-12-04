@@ -7,6 +7,11 @@ import type { Size, Tint } from '../../src/types';
 interface Props {
   size?: Size;
   onSize: (s: Size) => void;
+  onFit?: () => void;
+  linkCount?: number;
+  onOpenAll?: () => void;
+  maxShown?: number;
+  onMaxShown?: (n: number | undefined) => void;
   onFirst: () => void;
   onLast: () => void;
   onDelete: () => void;
@@ -26,7 +31,7 @@ interface Props {
 const SIZES: [Size, string][] = [['S', 'Küçük'], ['M', 'Orta'], ['L', 'Büyük']];
 
 // Grup ve widget kartlarının ortak kart menüsü.
-export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onRename, view, onView, color, tint, onPaint, type, globalType, onType, children }: Props) {
+export function CardMenu({ size, onSize, onFit, linkCount, onOpenAll, maxShown, onMaxShown, onFirst, onLast, onDelete, onClose, onRename, view, onView, color, tint, onPaint, type, globalType, onType, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && onClose();
@@ -65,6 +70,18 @@ export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onR
           {SIZES.map(([s, name]) => <button class={size === s ? 'on' : ''} aria-pressed={size === s} onClick={() => onSize(s)}>{name}</button>)}
         </div>
       </div>
+      {onOpenAll && <button role="menuitem" disabled={!linkCount} onClick={run(onOpenAll)}>Tüm linkleri aç{linkCount ? ` (${linkCount})` : ''}</button>}
+      {onMaxShown && (
+        <div class="row-seg" role="group" aria-label="Gösterilen link sayısı">
+          <span>Gösterilen link</span>
+          <div class="seg">
+            <button aria-label="Azalt" onClick={() => onMaxShown(maxShown === undefined ? Math.max(1, (linkCount ?? 5) - 1) : maxShown <= 1 ? undefined : maxShown - 1)}>−</button>
+            <span class="seg-val" aria-live="polite">{maxShown ?? 'Hepsi'}</span>
+            <button aria-label="Artır" onClick={() => onMaxShown(maxShown === undefined ? undefined : maxShown + 1 > (linkCount ?? 0) ? undefined : maxShown + 1)}>+</button>
+          </div>
+        </div>
+      )}
+      {onFit && <button role="menuitem" onClick={run(onFit)}>Yüksekliği sığdır</button>}
       {onPaint && (
         <div class="row-color" role="group" aria-label="Kart rengi">
           <span>Renk</span>

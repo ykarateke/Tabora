@@ -167,7 +167,7 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 .card > header .ico { opacity: 0; transition: opacity .12s; }
 .card:hover > header .ico, .card:focus-within > header .ico, .card.raised > header .ico { opacity: 1; }
 
-.links { list-style: none; margin: 0; padding: 0; }
+.links { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .links li { position: relative; }
 .links a { display: flex; align-items: center; gap: 8px; padding: calc(var(--t-gap, 2px) + 2px) 8px; border-radius: 10px; font-weight: var(--t-lw, 500); font-size: var(--t-ls, 14px); line-height: 20px; color: inherit; text-decoration: none; transition: background .12s; }
 .links a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -238,7 +238,8 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 .gal-card small { font-size: 12px; color: var(--sun); }
 
 /* ---- Widget'lar ---- */
-.w-body { position: relative; container-type: inline-size; padding: 4px 8px 8px; }
+.w-body { position: relative; container-type: inline-size; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 8px 8px; }
+.w-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .w-loading { height: 80px; }
 .w-gear { position: absolute; top: -36px; right: 66px; width: 28px; height: 28px; font-size: 15px; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
 .w-gear:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--text); }
@@ -306,9 +307,11 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 .free { position: relative; margin: 0 auto; }
 .free-wrap { width: 100%; }
 .fcell { position: absolute; min-width: 0; }
-.live .fcell { transition: top .18s ease, left .18s ease; }
+.live .fcell { transition: top .18s ease, left .18s ease, width .18s ease, height .18s ease; }
 .fcell:has(.raised) { z-index: 30; }
-.fcell-in { position: relative; }
+.fcell-in { position: relative; height: 100%; }
+.fcell .card { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+.fcell .card > header { flex: none; }
 .ghost { position: absolute; z-index: 5; pointer-events: none; border: 2px dashed var(--sun); border-radius: var(--glass-radius, 20px); background: color-mix(in srgb, var(--sun) 12%, transparent); }
 .live .ffooter { transition: none; }
 
@@ -335,9 +338,17 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 .pop .swatches input[type=color] { width: 24px; height: 24px; }
 
 /* ---- Kart genişliği tutamacı ---- */
-.rz { position: absolute; top: 12px; bottom: 12px; right: -7px; width: 14px; cursor: ew-resize; z-index: 4; touch-action: none; opacity: 0; transition: opacity .12s; }
-.rz::after { content: ''; position: absolute; top: 50%; left: 5px; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--sun); }
+.rz { position: absolute; z-index: 4; touch-action: none; opacity: 0; transition: opacity .12s; }
+.rz::after { content: ''; position: absolute; border-radius: 2px; background: var(--sun); }
+.rz.r { top: 12px; bottom: 12px; right: -7px; width: 14px; cursor: ew-resize; }
+.rz.r::after { top: 50%; left: 5px; width: 4px; height: 36px; margin-top: -18px; }
+.rz.b { left: 12px; right: 12px; bottom: -7px; height: 14px; cursor: ns-resize; }
+.rz.b::after { left: 50%; top: 5px; height: 4px; width: 36px; margin-left: -18px; }
+.rz.rb { right: -7px; bottom: -7px; width: 18px; height: 18px; cursor: nwse-resize; }
+.rz.rb::after { right: 5px; bottom: 5px; width: 8px; height: 8px; border-radius: 50%; }
 .fcell:hover > .rz, .rz.on { opacity: .85; }
+/* Sürüklerken/boyutlandırırken parseller (hücre köşeleri) ince nokta ızgarası olarak görünür. */
+body.dragging .free, body.resizing .free { background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 1.5px, transparent 2.2px); background-size: var(--cw) var(--rh); background-position: calc(-8px - var(--cw) / 2) calc(-8px - var(--rh) / 2); }
 body.resizing { cursor: ew-resize; user-select: none; }
 .row-type { display: grid; gap: 6px; padding: 6px 12px 8px; font-size: 13px; color: var(--text-2); }
 .row-type label { display: grid; grid-template-columns: 54px 1fr 34px; align-items: center; gap: 8px; }
@@ -398,3 +409,22 @@ body.resizing { cursor: ew-resize; user-select: none; }
   .stabs { width: auto; flex-direction: row; overflow-x: auto; padding: 0 0 4px; }
   .stabs button { white-space: nowrap; }
 }
+
+/* ---- Arama widget'ı ---- */
+.w-search { display: grid; gap: 8px; }
+.w-pill { height: 38px; padding: 0 12px; }
+.w-pill input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; font-size: 14px; color: inherit; }
+.w-search .seg { justify-self: start; }
+.w-search .seg button { padding: 5px 9px; }
+/* ---- Grup: daha fazla linki göster/gizle ---- */
+.more-links { display: block; width: 100%; margin-top: 2px; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 13px; text-align: left; }
+.more-links:hover { color: var(--text); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.seg .seg-val { display: grid; place-items: center; min-width: 44px; padding: 0 6px; font-size: 13px; color: var(--text); }
+/* ---- Çöp kutusu ---- */
+.trash-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
+.trash-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; }
+.trash-list .tk { flex: none; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--text-2); }
+.trash-list .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-list small { color: var(--text-2); }
+.trash-list button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: none; }
+.trash-list button.danger { padding: 4px 6px; }

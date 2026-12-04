@@ -77,3 +77,5 @@ Tek kaynak → hedef bazlı manifest üretimi (Chrome/Edge/Firefox/Safari). Mani
 
 - Tek amaç (single purpose): *"Yeni sekmeyi kişiselleştirilebilir başlangıç sayfasına çevirmek"*; widget'lar, oturumlar ve arama bu amacın parçası olarak anlatılır.
 - Veri kullanımı beyanı: varsayılanda **hiçbir veri toplanmaz**; opsiyonel özelliklerde (hava, RSS, Cloud) hangi veri nereye gider açıkça yazılır (Doküman 09 §6).
+
+| `activeTab` | zorunlu *(uygulandı)* | Hızlı kaydet popup'ı: yalnızca tıklama/kısayolda açık sekmenin adı ve adresi | Uyarı tetiklemez; kalıcı sekme erişimi yok |

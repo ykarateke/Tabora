@@ -2,10 +2,10 @@ import { normalizeUrl } from './url';
 import { defaultConfig, sanitizeConfig, WIDGET_TYPES } from './widgets';
 import { isHexColor } from './cardstyle';
 import { sanitizeTypePartial, type TypeStyle } from './typestyle';
-import type { GroupItem, Item, Link, LinkIcon, Page, Size, WidgetType } from './types';
+import { GAP, ROW, SIZE_W } from './grid';
+import type { At, GroupItem, Item, Link, LinkIcon, Page, Size, WidgetType } from './types';
 
 export const uid = () => crypto.randomUUID();
-export const SIZE_SPAN: Record<Size, number> = { S: 1, M: 2, L: 3 };
 
 export const newGroup = (title: string): GroupItem => ({ kind: 'group', id: uid(), size: 'S', title, view: 'list', links: [] });
 export const newWidget = (type: WidgetType, size: Size) => ({ kind: 'widget' as const, id: uid(), size, type, config: defaultConfig(type) });
@@ -37,11 +37,24 @@ export function sanitizeLinks(raw: unknown): Link[] {
   });
 }
 
-function sanitizePos(it: any): { col?: number; y?: number; ox?: number } {
-  const ok = Number.isInteger(it?.col) && it.col >= 0 && it.col <= 11 && typeof it?.y === 'number' && Number.isFinite(it.y) && it.y >= 0 && it.y <= 20000;
-  if (!ok) return {};
-  const ox = Number.isFinite(it.ox) && it.ox > 0 && it.ox <= 2400 ? { ox: Math.round(it.ox) } : {};
-  return { col: it.col, y: Math.round(it.y), ...ox };
+// Hücre doğrulama + eski biçimden göç: eski col*3 (+ox/102), y/(ROW+GAP) (satır), w px/span/size → hücre genişliği.
+const int = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && Math.round(v) >= min && Math.round(v) <= max ? Math.round(v) : null);
+function sanitizeAt(it: any, size: Size): { at?: At } {
+  const a = it?.at;
+  if (a && typeof a === 'object') {
+    const c = int(a.c, 0, 63), r = int(a.r, 0, 4000), w = int(a.w, 2, 64), h = a.h === undefined ? undefined : int(a.h, 2, 400);
+    if (c !== null && r !== null && w !== null && h !== null) return { at: { c, r, w, ...(h !== undefined ? { h } : {}) } };
+  }
+  // Eski serbest düzen (col, y px, ox px, w px, span)
+  const col = int(it?.col, 0, 11), y = int(it?.y, 0, 20000);
+  if (col === null || y === null) return {};
+  const ox = int(it?.ox, 0, 2400) ?? 0;
+  const w = int(it?.w, 150, 2400) !== null ? Math.max(2, Math.round((it.w + 16) / 102)) : int(it?.span, 1, 8) !== null ? it.span * 3 : SIZE_W[size];
+  return { at: { c: col * 3 + Math.round(ox / 102), r: Math.round(y / (ROW + GAP)), w } };
+}
+
+function sanitizeLocked(it: any): { locked?: true } {
+  return it?.locked === true ? { locked: true } : {};
 }
 
 function sanitizePaint(it: any): { color?: string; tint?: 'fill' | 'stripe' | 'both' } {
@@ -49,18 +62,14 @@ function sanitizePaint(it: any): { color?: string; tint?: 'fill' | 'stripe' | 'b
   return { color: it.color.toLowerCase(), tint: it.tint === 'stripe' || it.tint === 'both' ? it.tint : 'fill' };
 }
 
+function sanitizeMaxShown(it: any): { maxShown?: number } {
+  const n = int(it?.maxShown, 1, 50);
+  return n === null ? {} : { maxShown: n };
+}
+
 function sanitizeItemType(it: any): { type?: Partial<TypeStyle> } {
   const t = sanitizeTypePartial(it?.type);
   return Object.keys(t).length ? { type: t } : {};
-}
-
-function sanitizeLocked(it: any): { locked?: true } {
-  return it?.locked === true ? { locked: true } : {};
-}
-
-function sanitizeSpan(it: any): { span?: number; w?: number } {
-  if (Number.isFinite(it?.w) && it.w >= 150 && it.w <= 2400) return { w: Math.round(it.w) };
-  return Number.isInteger(it?.span) && it.span >= 1 && it.span <= 8 ? { span: it.span } : {};
 }
 
 function sanitizeItems(raw: unknown): Item[] {
@@ -68,9 +77,9 @@ function sanitizeItems(raw: unknown): Item[] {
     const size: Size = SIZES.includes(it?.size) ? it.size : 'S'; // eski gruplar tek sütun: önceki 5 sütunlu görünüm korunur
     if (it?.kind === 'widget') {
       if (!WIDGET_TYPES.includes(it.type)) return [];
-      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it), ...sanitizeLocked(it) }];
+      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizeAt(it, size), ...sanitizePaint(it), ...sanitizeLocked(it) }];
     }
-    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it), ...sanitizeLocked(it), ...sanitizeItemType(it) }];
+    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizeAt(it, size), ...sanitizePaint(it), ...sanitizeLocked(it), ...sanitizeItemType(it), ...sanitizeMaxShown(it) }];
   });
 }
 
@@ -123,16 +132,16 @@ export function moveItem(pages: Page[], itemId: string, toPageId: string, before
   if (!item || beforeId === itemId) return pages;
   const fromPage = pages.find((p) => p.items.some((x) => x.id === itemId));
   // Başka sayfaya geçince serbest konum anlamını yitirir: hedefte otomatik yerleşsin.
-  const moved: Item = fromPage && fromPage.id !== toPageId ? { ...item, col: undefined, y: undefined, ox: undefined } : item;
+  const moved: Item = fromPage && fromPage.id !== toPageId ? { ...item, at: undefined } : item;
   return pages.map((p) => {
     const without = p.items.filter((x) => x.id !== itemId);
     return p.id === toPageId ? { ...p, items: insertBefore(without, moved, beforeId) } : { ...p, items: without };
   });
 }
 
-// Serbest düzen: öğenin istenen konumunu (sütun, y) kaydeder.
-export function placeItem(pages: Page[], itemId: string, pageId: string, col: number, y: number, ox = 0): Page[] {
-  return mapPage(pages, pageId, (p) => ({ ...p, items: p.items.map((it) => (it.id === itemId ? { ...it, col, y, ox: ox > 0 ? ox : undefined } : it)) }));
+// Parsel ızgarası: öğenin hücresini kaydeder.
+export function placeItem(pages: Page[], itemId: string, pageId: string, at: At): Page[] {
+  return mapPage(pages, pageId, (p) => ({ ...p, items: p.items.map((it) => (it.id === itemId ? { ...it, at } : it)) }));
 }
 
 // Linki bir sayfaya bırakmak: o sayfanın ilk grubuna, grup yoksa "Gelenler" grubuna ekler.

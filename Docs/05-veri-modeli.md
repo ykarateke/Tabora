@@ -127,3 +127,5 @@ Görseller: `wallpapers/` ile ZIP paket (JSON + dosyalar) ya da küçültülmü�
 `Item.span?` (1–8) serbest genişlik; `GroupItem.type?` kart başına kısmi yazı stili; `Settings.type` genel yazı stili. Yoksa eski davranış geçerli.
 `Item.w?` (150–2400 px) piksel genişliği; varsa `span`/`size`'a üstündür.
 `Settings.region` (mode, hour, date, week, unit) bölge ve biçim ayarı; `WidgetType` `calendar` eklendi (config boş).
+
+**Parsel ızgarası (v3):** `Item.at = { c, r, w, h? }` (tamsayı hücre); eski `col, y, ox, w, span` yalnızca okunur ve göç eder, yazılmaz. `GroupItem.maxShown?` (1–50), `WidgetType` `search`. Çöp kutusu ayrı anahtarda: `trash:v1` = `TrashEntry[] { id, kind, at, title, data, from? }`.

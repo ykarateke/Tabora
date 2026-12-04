@@ -87,3 +87,6 @@ Sağ alt ⚙ → sağdan açılan çekmece (≥ 900 px) / tam ekran (küçük). 
 
 ## 10. Güncelleme: ızgara ve düzenleme akışı
 Kartlar S/M/L (1/2/3 sütun) boyutundadır ve sürükle-bırakla yönetilir; global düzenleme modu yoktur. Kontroller hover'da belirir, silmeler geri alınabilir (Doküman 06 §13). Sağ alt ☰ menüsü: Grup ekle, Widget ekle, Sayfa ekle, Sayfayı yeniden adlandır, Sayfayı sil.
+
+## 11. Güncelleme: parsel ızgarası
+Kartlar sabit hücrelere (≈86×24 px, 16 px aralık) oturur; sürüklerken nokta ızgarası ve iniş hayaleti görünür; kimse itilmez, kilitli kart oynamaz. Ayrıntı Doküman 06 §23.

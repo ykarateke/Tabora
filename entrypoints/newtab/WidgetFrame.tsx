@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { endDrag, startDrag } from '../../src/dnd';
-import { sizeOfSpan } from '../../src/layout';
+import { sizeOfItem } from '../../src/grid';
 import { cardVars } from '../../src/cardstyle';
 import type { Size, Tint, WidgetItem } from '../../src/types';
 import { WIDGETS } from '../../src/widgets';
@@ -12,6 +12,7 @@ interface Props {
   item: WidgetItem;
   onSize: (s: Size) => void;
   onLock: (locked: boolean) => void;
+  onFit?: () => void;
   onPaint: (color: string | undefined, tint: Tint | undefined) => void;
   onDelete: () => void;
   onNudge: (axis: 'x' | 'y', dir: -1 | 1) => void;
@@ -21,7 +22,7 @@ interface Props {
 }
 
 // Widget'ların ortak çerçevesi: grup kartıyla aynı başlık, sürükleme tutamacı ve kart menüsü.
-export function WidgetFrame({ item, onSize, onLock, onPaint, onDelete, onNudge, onFirst, onLast, children }: Props) {
+export function WidgetFrame({ item, onSize, onLock, onFit, onPaint, onDelete, onNudge, onFirst, onLast, children }: Props) {
   const card = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(false);
   const meta = WIDGETS[item.type];
@@ -49,8 +50,8 @@ export function WidgetFrame({ item, onSize, onLock, onPaint, onDelete, onNudge, 
         <button class={item.locked ? 'ico lock on' : 'ico lock'} aria-label={item.locked ? 'Kilidi aç' : 'Widget\'ı kilitle'} aria-pressed={!!item.locked} title={item.locked ? 'Kilidi aç' : 'Kilitle: yeri değişmesin'} onClick={() => { setMenu(false); onLock(!item.locked); }}><Icon name={item.locked ? 'lock' : 'lock-open'} size={16} /></button>
         {!item.locked && <button class="ico more" aria-label="Widget menüsü" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="dots" size={17} /></button>}
       </header>
-      {menu && <CardMenu size={sizeOfSpan(item)} onSize={onSize} color={item.color} tint={item.tint} onPaint={onPaint} onFirst={onFirst} onLast={onLast} onDelete={onDelete} onClose={() => setMenu(false)} />}
-      <div class="w-body">{children}</div>
+      {menu && <CardMenu size={sizeOfItem(item)} onFit={onFit} onSize={onSize} color={item.color} tint={item.tint} onPaint={onPaint} onFirst={onFirst} onLast={onLast} onDelete={onDelete} onClose={() => setMenu(false)} />}
+      <div class="w-body"><div class="w-scroll">{children}</div></div>
     </article>
   );
 }

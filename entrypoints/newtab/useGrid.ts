@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COL_W, GAP, setColW } from '../../src/layout';
+import { colsFor, colWFor, GAP } from '../../src/grid';
 
-// Esnek genişlikli sütunlar (COL_W civarı): ızgara tüm kullanılabilir genişliği doldurur.
-// Üst çubuk ızgarayla aynı genişlikte hizalansın diye genişlik `--gw` olarak main'e yazılır.
-export function useGridMetrics() {
+const COARSE_W = 290; // otomatik (masonry) düzenin kaba sütun genişliği
+
+// Izgara ölçüleri. 'cell': parsel ızgarası (ince hücreler, ~86 px; sütun sayısı en yakın tam sayıya yuvarlanır, genişlik esner).
+// 'col': otomatik düzenin kaba sütunları (~290 px). Üst çubuk ızgarayla hizalansın diye genişlik `--gw` olarak main'e yazılır.
+export function useGridMetrics(mode: 'cell' | 'col' = 'cell') {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(1200);
 
@@ -15,11 +17,8 @@ export function useGridMetrics() {
     return () => ro.disconnect();
   }, []);
 
-  // Sütun sayısı en yakın tam sayıya yuvarlanır, sütun genişliği boşluğu doldurmak için esner (yaklaşık 290 px):
-  // kenarlarda boş şerit kalmaz, kartlar tüm genişliğe bırakılabilir.
-  const cols = Math.max(1, Math.round((avail + GAP) / (COL_W + GAP)));
-  const colW = Math.floor((avail - (cols - 1) * GAP) / cols);
-  setColW(colW);
+  const cols = mode === 'cell' ? colsFor(avail) : Math.max(1, Math.round((avail + GAP) / (COARSE_W + GAP)));
+  const colW = colWFor(avail, cols);
   const width = cols * colW + (cols - 1) * GAP;
 
   useEffect(() => {

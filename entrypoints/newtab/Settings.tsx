@@ -3,6 +3,7 @@ import { buildExport, parseImport } from '../../src/backup';
 import { DEFAULT_CARD, glassContrast, matchPreset, PRESETS, SWATCHES, type CardStyle } from '../../src/cardstyle';
 import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
 import { PALETTES } from '../../src/palettes';
+import { TRASH_DAYS, type TrashEntry } from '../../src/trash';
 import { SUPPORT_URL } from '../../src/about';
 import { countLinks, parseNetscapeHtml, toGroups, type BNode, type ImportGroup } from '../../src/bookmarks';
 import { detectRegion, formatDate, resolveRegion, tempLabel, type Region } from '../../src/region';
@@ -19,6 +20,10 @@ interface Props {
   onRemoveImage: () => void;
   onImport: (pages: Page[], settings: S) => void;
   onAddImported: (groups: ImportGroup[], target: 'new' | 'current') => void;
+  trash: TrashEntry[];
+  onRestoreTrash: (id: string) => void;
+  onDeleteTrash: (id: string) => void;
+  onEmptyTrash: () => void;
   onClose: () => void;
 }
 
@@ -34,7 +39,7 @@ const TAB_KEY = 'tabora:tab';
 
 const THEMES: [ThemePref, string][] = [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']];
 
-export function Settings({ settings, pages, imageMissing, onChange, onImport, onAddImported, onUploadImage, onRemoveImage, onClose }: Props) {
+export function Settings({ settings, pages, imageMissing, onChange, onImport, onAddImported, trash, onRestoreTrash, onDeleteTrash, onEmptyTrash, onUploadImage, onRemoveImage, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const imgFile = useRef<HTMLInputElement>(null);
@@ -384,6 +389,30 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
                 <button onClick={() => setBm(null)}>Vazgeç</button>
               </div>
             </div>
+          )}
+        </section>
+        <section class="trash-sec">
+          <h3>Çöp kutusu</h3>
+          {trash.length === 0 ? (
+            <p class="hint">Silinen gruplar, widget'lar, linkler ve sayfalar {TRASH_DAYS} gün burada saklanır. Şu an boş.</p>
+          ) : (
+            <>
+              <ul class="trash-list">
+                {trash.map((e) => {
+                  const left = Math.max(0, TRASH_DAYS - Math.floor((Date.now() - e.at) / 86_400_000));
+                  return (
+                    <li>
+                      <span class="tk">{({ group: 'Grup', widget: 'Widget', link: 'Link', page: 'Sayfa' } as const)[e.kind]}</span>
+                      <span class="tt" title={e.title}>{e.title}</span>
+                      <small>{left} gün</small>
+                      <button onClick={() => onRestoreTrash(e.id)}>Geri yükle</button>
+                      <button class="danger" aria-label={`${e.title} öğesini kalıcı sil`} onClick={() => onDeleteTrash(e.id)}><Icon name="x" size={13} /></button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div class="btns"><button onClick={() => confirm('Çöp kutusundaki her şey kalıcı olarak silinsin mi?') && onEmptyTrash()}>Çöpü boşalt</button></div>
+            </>
           )}
         </section>
         </div>

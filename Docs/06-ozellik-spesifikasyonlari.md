@@ -150,3 +150,22 @@ Veri sekmesinde iki yol: **Tarayıcı yer imlerinden** (isteğe bağlı `bookmar
 
 ## 22. Hakkında
 Sürüm (manifestten) ve İletişim satırı. İletişim adresi `src/about.ts` içindeki `SUPPORT_URL` ile verilir; boşken "Yakında" görünür.
+
+
+## 23. Parsel ızgarası (kesin düzen)
+Serbest piksel düzeni kaldırıldı (kart itme, sağa-sola kayma, kilitli kartın oynaması buradan geliyordu). Ekran sabit hücrelere bölünür: sütun birimi ≈ 86 px (pencereye göre esner, `cols = round((genişlik+16)/(86+16))`, en az 6), satır birimi 24 px, aralık 16 px. Her kart tamsayı hücreyle tanımlanır (`at: {c, r, w, h}`); 3 hücre ≈ eski 290 px kart, 2 hücre ≈ 190 px (en küçük grup), widget en az 3.
+- **Hiçbir kart başka kartı itmez.** Bırakılan kart hedef doluysa hedefe en yakın boş yere iner (sürüklerken kesikli hayalet iniş yerini gösterir). Boyutlandırma komşuya çarpınca durur.
+- **Kilitli kart asla oynamaz:** yerleşimde öncelik kilitlilerdedir; pencere daralıp genişleyince bile kayıtlı hücresinde kalır. Diğerleri yalnızca görünümde yeniden akar, kayıtlı konumlar değişmez (geri dönüşümlü).
+- Sürüklerken/boyutlandırırken parseller nokta ızgarası olarak görünür. Boyutlandırma: sağ kenar, alt kenar, köşe tutamacı. Alt sınır: grup 2×4, widget 3×4 hücre.
+- **Yükseklik:** içerik büyüyünce kart, altı boşsa kendiliğinden uzar; altı doluysa kendi içinde kaydırılır. Kart menüsünde "Yüksekliği sığdır" içeriğe göre küçültür/büyütür.
+- Alt+oklar kartı bir hücre kaydırır (yer boşsa); "Başa al" en yakın boş (0,0), "Sona al" tüm kartların altı.
+- Eski veri göç eder: `col×3 (+ox/102)`, `y/40` satır, `w px/span/size` hücre genişliği.
+
+## 24. Kart iyileştirmeleri
+Kart menüsünde **Tüm linkleri aç** (arka plan sekmeleri, 10'dan fazlada onay), **Gösterilen link** sınırı (kartta ilk N link + "N daha…"), ve yeni **Arama** widget'ı (seçilen motorla arama kutusu).
+
+## 25. Çöp kutusu
+Silinen grup, widget, link ve sayfalar `trash:v1` anahtarında 30 gün (en çok 100 kayıt) saklanır. Ayarlar > Veri > Çöp kutusu: Geri yükle, kalıcı sil, boşalt. Anlık "Geri al" kalır ve çöp kaydını da kaldırır. Geri yüklenen kart ilk boş yere yerleşir; link özgün grubuna (yoksa "Gelenler"e) döner.
+
+## 26. Hızlı kaydet
+Araç çubuğu simgesi ve Ctrl+Shift+P (macOS: Command+Shift+P): açık sekmeyi seçilen sayfa ve gruba ekler (yoksa "Gelenler"). Yalnızca http/https; aynı adres bir grupta tekrar eklenmez. İzin: `activeTab` (yalnızca tıklama/kısayolda). Yeni sekme açıksa popup'ın yazdığı değişikliği otomatik benimser (kullanıcı bir alana yazıyorsa bekler).

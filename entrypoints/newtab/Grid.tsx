@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, inSecondHalf } from '../../src/dnd';
-import { GAP, spanOf, widthOf } from '../../src/layout';
+import { autoSpan, GAP } from '../../src/grid';
 import { useGridMetrics } from './useGrid';
 import type { Item } from '../../src/types';
 
@@ -17,7 +17,7 @@ interface Props {
 // Masonry gibi boşluksuz ızgara: her öğe ölçülüp satır sayısı (span) verilir; boyut S/M/L = 1/2/3 sütun.
 export function Grid({ items, render, onMoveItem, footer }: Props) {
   const el = useRef<HTMLDivElement>(null);
-  const { wrap, cols, colW, width } = useGridMetrics();
+  const { wrap, cols, colW, width } = useGridMetrics('col');
   const [rows, setRows] = useState<Record<string, number>>({});
   const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
 
@@ -64,7 +64,7 @@ export function Grid({ items, render, onMoveItem, footer }: Props) {
           <div
             key={it.id}
             class={`cell${mark}`}
-            style={{ gridColumn: `span ${spanOf(it, cols)}`, maxWidth: it.w !== undefined ? `${widthOf(it, colW, cols)}px` : undefined, gridRowEnd: `span ${rows[it.id] ?? 24}` }}
+            style={{ gridColumn: `span ${Math.min(autoSpan(it), cols)}`, gridRowEnd: `span ${rows[it.id] ?? 24}` }}
             onDragOver={(e) => {
               const p = dragging();
               if (p?.t !== 'item' || p.id === it.id || !itemDrag(e)) return;

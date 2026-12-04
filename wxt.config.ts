@@ -26,7 +26,9 @@ export default defineConfig({
     name: 'Tabora',
     description: 'Yeni sekmeyi kişisel başlangıç sayfasına çevir.',
     // Docs/08: zorunlu izinler minimumda; diğerleri sonra optional_permissions ile.
-    permissions: ['storage', 'favicon'],
+    permissions: ['storage', 'favicon', 'activeTab'],
+    // Ctrl+Shift+P (macOS: Command+Shift+P): açık sekmeyi hızlı kaydet popup'ını açar.
+    commands: { _execute_action: { suggested_key: { default: 'Ctrl+Shift+P', mac: 'Command+Shift+P' }, description: 'Açık sekmeyi Tabora\'ya kaydet' } },
     // Yer imi içe aktarma tıklanınca istenir (kurulumda uyarı çıkmaz).
     optional_permissions: ['bookmarks'],
   },
