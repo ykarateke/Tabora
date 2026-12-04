@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { SWATCHES } from '../../src/cardstyle';
 import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
 import type { Size, Tint } from '../../src/types';
@@ -37,6 +37,13 @@ export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onR
       document.removeEventListener('pointerdown', out);
       document.removeEventListener('keydown', esc);
     };
+  }, []);
+  // Dar ya da kenardaki kartta menü ekran dışına taşmasın: yatayda pencereye sığdır.
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const r = el.getBoundingClientRect();
+    const dx = r.left < 8 ? 8 - r.left : r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0;
+    if (dx) el.style.transform = `translateX(${dx}px)`;
   }, []);
   const run = (fn: () => void) => () => { onClose(); fn(); };
 

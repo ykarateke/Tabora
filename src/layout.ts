@@ -17,7 +17,7 @@ export const MIN_W = 150, MIN_W_WIDGET = 200;
 export const minWidth = (it: Item) => (it.kind === 'widget' ? MIN_W_WIDGET : MIN_W);
 // Kartın kapladığı sütun sayısı (yerleşim/çakışma için): piksel genişlikte dar kart da en az 1 sütunluk yer tutar.
 export const spanOf = (it: Item, cols: number) =>
-  Math.min(it.w !== undefined ? Math.max(1, Math.ceil((it.w + GAP) / (curColW + GAP) - 0.001)) : it.span ?? SIZE_SPAN[it.size], cols);
+  Math.min(it.w !== undefined ? Math.max(1, Math.ceil((it.w + (it.ox ?? 0) + GAP) / (curColW + GAP) - 0.001)) : it.span ?? SIZE_SPAN[it.size], cols);
 export const spanPx = (span: number, colW: number) => span * colW + (span - 1) * GAP;
 // Çizilen genişlik (px).
 export const widthOf = (it: Item, colW: number, cols: number) => (it.w !== undefined ? Math.min(it.w, spanPx(cols, colW)) : spanPx(spanOf(it, cols), colW));
@@ -74,11 +74,21 @@ export function autoPlace(items: Item[], heights: Record<string, number>, cols: 
   });
 }
 
-// İşaretçi konumundan (kapın içinde, px) en yakın sütun ve 20 px'e oturan y.
-export function snapPos(px: number, py: number, grab: { dx: number; dy: number }, colW: number, cols: number, span: number): { col: number; y: number } {
-  const col = Math.max(0, Math.min(cols - span, Math.round((px - grab.dx) / (colW + GAP))));
+// İşaretçi konumundan (kapın içinde, px) sütun, y (SNAP'e oturur) ve dar kart için sütun içi kayma.
+// w verilirse kart piksel genişliğindedir: sütun kenarlarına (sol/sağ hizalı) ±12 px'te yapışır, aksi halde serbest durur.
+export function snapPos(px: number, py: number, grab: { dx: number; dy: number }, colW: number, cols: number, span: number, w?: number): { col: number; y: number; ox: number } {
   const y = Math.max(0, Math.round((py - grab.dy) / SNAP) * SNAP);
-  return { col, y };
+  if (w === undefined) return { col: Math.max(0, Math.min(cols - span, Math.round((px - grab.dx) / (colW + GAP)))), y, ox: 0 };
+  const total = cols * colW + (cols - 1) * GAP;
+  let left = Math.max(0, Math.min(total - w, px - grab.dx));
+  for (let c = 0; c < cols; c++) {
+    const L = c * (colW + GAP);
+    const edges = w < colW ? [L, L + colW - w] : [L];
+    const hit = edges.find((e) => Math.abs(left - e) <= 12 && e >= 0 && e <= total - w);
+    if (hit !== undefined) { left = hit; break; }
+  }
+  const col = Math.min(cols - 1, Math.floor(left / (colW + GAP)));
+  return { col, y, ox: Math.max(0, Math.round(left - col * (colW + GAP))) };
 }
 
 export const bottomOf = (placed: Record<string, Placed>) => Object.values(placed).reduce((m, r) => Math.max(m, r.y + r.h), 0);

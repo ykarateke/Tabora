@@ -37,9 +37,11 @@ export function sanitizeLinks(raw: unknown): Link[] {
   });
 }
 
-function sanitizePos(it: any): { col?: number; y?: number } {
+function sanitizePos(it: any): { col?: number; y?: number; ox?: number } {
   const ok = Number.isInteger(it?.col) && it.col >= 0 && it.col <= 11 && typeof it?.y === 'number' && Number.isFinite(it.y) && it.y >= 0 && it.y <= 20000;
-  return ok ? { col: it.col, y: Math.round(it.y) } : {};
+  if (!ok) return {};
+  const ox = Number.isFinite(it.ox) && it.ox > 0 && it.ox <= 2400 ? { ox: Math.round(it.ox) } : {};
+  return { col: it.col, y: Math.round(it.y), ...ox };
 }
 
 function sanitizePaint(it: any): { color?: string; tint?: 'fill' | 'stripe' | 'both' } {
@@ -117,7 +119,7 @@ export function moveItem(pages: Page[], itemId: string, toPageId: string, before
   if (!item || beforeId === itemId) return pages;
   const fromPage = pages.find((p) => p.items.some((x) => x.id === itemId));
   // Başka sayfaya geçince serbest konum anlamını yitirir: hedefte otomatik yerleşsin.
-  const moved: Item = fromPage && fromPage.id !== toPageId ? { ...item, col: undefined, y: undefined } : item;
+  const moved: Item = fromPage && fromPage.id !== toPageId ? { ...item, col: undefined, y: undefined, ox: undefined } : item;
   return pages.map((p) => {
     const without = p.items.filter((x) => x.id !== itemId);
     return p.id === toPageId ? { ...p, items: insertBefore(without, moved, beforeId) } : { ...p, items: without };
@@ -125,8 +127,8 @@ export function moveItem(pages: Page[], itemId: string, toPageId: string, before
 }
 
 // Serbest düzen: öğenin istenen konumunu (sütun, y) kaydeder.
-export function placeItem(pages: Page[], itemId: string, pageId: string, col: number, y: number): Page[] {
-  return mapPage(pages, pageId, (p) => ({ ...p, items: p.items.map((it) => (it.id === itemId ? { ...it, col, y } : it)) }));
+export function placeItem(pages: Page[], itemId: string, pageId: string, col: number, y: number, ox = 0): Page[] {
+  return mapPage(pages, pageId, (p) => ({ ...p, items: p.items.map((it) => (it.id === itemId ? { ...it, col, y, ox: ox > 0 ? ox : undefined } : it)) }));
 }
 
 // Linki bir sayfaya bırakmak: o sayfanın ilk grubuna, grup yoksa "Gelenler" grubuna ekler.

@@ -158,7 +158,7 @@ export function App() {
       : setItems((items) => nudge(items, id, dir));
   const toEdge = (id: string, end: boolean) =>
     free
-      ? setItems((items) => items.map((it) => (it.id === id ? (end ? { ...it, col: undefined, y: undefined } : { ...it, col: 0, y: 0 }) : it)))
+      ? setItems((items) => items.map((it) => (it.id === id ? (end ? { ...it, col: undefined, y: undefined, ox: undefined } : { ...it, col: 0, y: 0, ox: undefined }) : it)))
       : setPages(moveItem(pages, id, page.id, end ? null : page.items[0]?.id ?? null));
   const nudgeLink = (g: GroupItem, id: string, dir: -1 | 1) => patchItem<GroupItem>(g.id, { links: nudge(g.links, id, dir) });
 
@@ -212,7 +212,7 @@ export function App() {
     ) : (
       <WidgetFrame
         item={it}
-        onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size, span: undefined, w: undefined })}
+        onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size, span: undefined, w: undefined, ox: undefined })}
         onPaint={(color, tint) => patchItem<WidgetItem>(it.id, { color, tint })}
         onDelete={() => deleteItem(it)}
         onNudge={(axis, dir) => nudgeItem(it.id, axis, dir)}
@@ -267,7 +267,7 @@ export function App() {
           <FreeGrid
             items={page.items}
             render={renderItem}
-            onPlace={(id, col, y) => setPages(placeItem(pages, id, page.id, col, y))}
+            onPlace={(id, col, y, ox) => setPages(placeItem(pages, id, page.id, col, y, ox))}
             onResize={(id, patch) => patchItem(id, patch)}
             onAssign={(items) => setItems(() => items)}
             footer={addTile}

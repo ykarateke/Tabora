@@ -173,6 +173,7 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 .d { font-size: calc(var(--t-ls, 14px) - 2px); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; opacity: 0; transition: opacity .1s; border-radius: 8px; background: color-mix(in srgb, var(--paper) 88%, transparent); }
 .links li:hover .tools, .tools:focus-within { opacity: 1; }
+.links.list li:hover a, .links.list li:focus-within a { padding-right: 60px; } /* düzenle/sil düğmeleri adın üstüne binmesin */
 .tools button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 13px; }
 .tools button:hover { color: var(--text); background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .tools button:last-child:hover { color: #c0392b; }

@@ -10,7 +10,7 @@ const FOOTER_H = 90;
 interface Props {
   items: Item[];
   render: (item: Item) => ComponentChildren;
-  onPlace: (id: string, col: number, y: number) => void;
+  onPlace: (id: string, col: number, y: number, ox: number) => void;
   onResize: (id: string, patch: { span?: number; w?: number }) => void;
   onAssign: (items: Item[]) => void; // konumu olmayan öğelere otomatik konum verildi
   footer?: ComponentChildren;
@@ -20,7 +20,7 @@ interface Props {
 export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const [heights, setHeights] = useState<Record<string, number>>({});
-  const [ghost, setGhost] = useState<(Placed & { col: number; y: number; px: number }) | null>(null);
+  const [ghost, setGhost] = useState<(Placed & { col: number; y: number; px: number; ox: number }) | null>(null);
   const [live2, setLive2] = useState<{ id: string; w: number } | null>(null); // sürüklenen genişlik
   const [lastDropped, setLastDropped] = useState<string | undefined>();
 
@@ -67,11 +67,12 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
     h.setPointerCapture(e.pointerId);
     const left = (h.parentElement as HTMLElement).getBoundingClientRect().left;
     document.body.classList.add('resizing');
-    const min = minWidth(it), max = spanPx(cols - col, colW);
+    const ox = it.ox ?? 0;
+    const min = minWidth(it), max = width - (col * (colW + GAP) + ox);
     // Sütun katlarına yakınsa yapışır (düzen hizalı kalsın); aksi halde serbest piksel genişliği.
     const widthAt = (x: number) => {
       const w = Math.max(min, Math.min(max, Math.round(x - left)));
-      for (let n = 1; n <= cols - col; n++) if (Math.abs(w - spanPx(n, colW)) <= 10) return spanPx(n, colW);
+      if (ox === 0) for (let n = 1; n <= cols - col; n++) if (Math.abs(w - spanPx(n, colW)) <= 10) return spanPx(n, colW);
       return w;
     };
     let cur = widthOf(it, colW, cols);
@@ -97,9 +98,10 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
     const it = p?.t === 'item' ? items.find((x) => x.id === p.id) : undefined;
     if (!it) return null;
     const r = el.current!.getBoundingClientRect();
-    const span = spanOf(it, cols);
-    const pos = snapPos(e.clientX - r.left, e.clientY - r.top, grab(), colW, cols, span);
-    return { it, span, px: widthOf(it, colW, cols), ...pos, h: heights[it.id] ?? 200 };
+    const px = widthOf(it, colW, cols);
+    const pos = snapPos(e.clientX - r.left, e.clientY - r.top, grab(), colW, cols, spanOf(it, cols), it.w !== undefined ? px : undefined);
+    const span = spanOf({ ...it, ox: pos.ox }, cols);
+    return { it, span, px, ...pos, h: heights[it.id] ?? 200 };
   };
 
   return (
@@ -111,14 +113,14 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
       onDragOver={(e) => {
         if (!itemDrag(e)) return;
         const t = target(e);
-        if (t) setGhost({ col: t.col, y: t.y, span: t.span, px: t.px, h: t.h });
+        if (t) setGhost({ col: t.col, y: t.y, span: t.span, px: t.px, ox: t.ox, h: t.h });
       }}
       onDrop={(e) => {
         const t = target(e);
         if (!t) return;
         e.preventDefault();
         setLastDropped(t.it.id);
-        onPlace(t.it.id, t.col, t.y);
+        onPlace(t.it.id, t.col, t.y, t.ox);
         setGhost(null);
         endDrag();
       }}
@@ -130,7 +132,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
         // Preact 11 sayılara otomatik px eklemez: birimler açıkça yazılır.
         const w = `${widthOf(it, colW, cols)}px`;
         const style = p
-          ? { left: `${p.col * (colW + GAP)}px`, top: `${p.y}px`, width: w }
+          ? { left: `${Math.max(0, Math.min(p.col * (colW + GAP) + (it.ox ?? 0), width - widthOf(it, colW, cols)))}px`, top: `${p.y}px`, width: w }
           : { left: '0px', top: '0px', width: w, visibility: 'hidden' as const };
         return (
           <div key={it.id} class="fcell" style={style}>
@@ -139,7 +141,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
           </div>
         );
       })}
-      {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP)}px`, top: `${ghost.y}px`, width: `${ghost.px}px`, height: `${ghost.h}px` }} />}
+      {ghost && <div class="ghost" style={{ left: `${ghost.col * (colW + GAP) + ghost.ox}px`, top: `${ghost.y}px`, width: `${ghost.px}px`, height: `${ghost.h}px` }} />}
       {footer && <div class="fcell ffooter" style={{ left: '0px', top: `${footerY}px`, width: `${colW}px` }}>{footer}</div>}
     </div>
     </div>
