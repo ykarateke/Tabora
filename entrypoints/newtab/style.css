@@ -118,7 +118,7 @@ input.tab.rename { border: 0; outline-offset: 0; font-weight: 600; }
 .fabs { position: fixed; right: 24px; bottom: 24px; z-index: 6; display: flex; flex-direction: column; gap: 12px; }
 .fabs .fab { position: static; width: 44px; height: 44px; }
 /* Fare yokken gizli; köşeye gelince, odakta ya da menü açıkken görünür. Şeffaf alan fareyi yine yakalar. */
-.fabs { padding: 24px 24px 0 24px; margin: 0 -24px -24px 0; opacity: 0; transition: opacity .2s; }
+.fabs { right: 0; bottom: 0; padding: 24px; opacity: 0; transition: opacity .2s; }
 .fabs:hover, .fabs:focus-within, .fabs:has([aria-expanded=true]) { opacity: 1; }
 .menu-wrap { position: relative; }
 .menu-wrap .pop { right: 0; bottom: calc(100% + 8px); top: auto; margin: 0; min-width: 190px; }
