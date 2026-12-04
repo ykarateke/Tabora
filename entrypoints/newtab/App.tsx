@@ -213,6 +213,7 @@ export function App() {
       <WidgetFrame
         item={it}
         onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size, span: undefined, w: undefined, ox: undefined })}
+        onLock={(locked) => patchItem<WidgetItem>(it.id, { locked: locked ? true : undefined })}
         onPaint={(color, tint) => patchItem<WidgetItem>(it.id, { color, tint })}
         onDelete={() => deleteItem(it)}
         onNudge={(axis, dir) => nudgeItem(it.id, axis, dir)}

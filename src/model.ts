@@ -54,6 +54,10 @@ function sanitizeItemType(it: any): { type?: Partial<TypeStyle> } {
   return Object.keys(t).length ? { type: t } : {};
 }
 
+function sanitizeLocked(it: any): { locked?: true } {
+  return it?.locked === true ? { locked: true } : {};
+}
+
 function sanitizeSpan(it: any): { span?: number; w?: number } {
   if (Number.isFinite(it?.w) && it.w >= 150 && it.w <= 2400) return { w: Math.round(it.w) };
   return Number.isInteger(it?.span) && it.span >= 1 && it.span <= 8 ? { span: it.span } : {};
@@ -64,9 +68,9 @@ function sanitizeItems(raw: unknown): Item[] {
     const size: Size = SIZES.includes(it?.size) ? it.size : 'S'; // eski gruplar tek sütun: önceki 5 sütunlu görünüm korunur
     if (it?.kind === 'widget') {
       if (!WIDGET_TYPES.includes(it.type)) return [];
-      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it) }];
+      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it), ...sanitizeLocked(it) }];
     }
-    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it), ...sanitizeItemType(it) }];
+    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it), ...sanitizeLocked(it), ...sanitizeItemType(it) }];
   });
 }
 

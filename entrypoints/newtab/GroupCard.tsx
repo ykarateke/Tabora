@@ -29,6 +29,7 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
   const [renaming, setRenaming] = useState(autoEdit);
   const [before, setBefore] = useState<string | null | undefined>(undefined); // undefined = bırakma hedefi yok, null = sona
   const tiles = group.view === 'tiles';
+  const locked = !!group.locked;
 
   const saveLink = (link: Link, again: boolean) => {
     const exists = group.links.some((l) => l.id === link.id);
@@ -40,7 +41,7 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
     setForm(null);
   };
 
-  const linkDrag = (e: DragEvent) => dragging()?.t === 'link' && (e.preventDefault(), true);
+  const linkDrag = (e: DragEvent) => !locked && dragging()?.t === 'link' && (e.preventDefault(), true);
   const beforeFor = (e: DragEvent, i: number) =>
     inSecondHalf(e, e.currentTarget as HTMLElement, tiles ? 'x' : 'y') ? group.links[i + 1]?.id ?? null : group.links[i]!.id;
   const overLink = (e: DragEvent, i: number) => {
@@ -59,14 +60,14 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
   };
 
   const headKey = (e: KeyboardEvent) => {
-    if (!e.altKey || e.target !== e.currentTarget) return;
+    if (locked || !e.altKey || e.target !== e.currentTarget) return;
     const axis = e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? 'x' : e.key === 'ArrowUp' || e.key === 'ArrowDown' ? 'y' : null;
     if (!axis) return;
     e.preventDefault();
     onNudgeItem(axis, e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
   };
   const linkKey = (e: KeyboardEvent, id: string) => {
-    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    if (locked || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
     e.preventDefault();
     onNudgeLink(id, e.key === 'ArrowUp' ? -1 : 1);
   };
@@ -81,10 +82,10 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
       onDragLeave={(e) => !card.current?.contains(e.relatedTarget as Node) && setBefore(undefined)}
     >
       <header
-        draggable
+        draggable={!locked}
         tabIndex={0}
         aria-label={`${group.title} grubu. Alt ve ok tuşlarıyla taşı`}
-        onDragStart={(e) => startDrag(e, { t: 'item', id: group.id }, card.current ?? undefined)}
+        onDragStart={(e) => (locked ? e.preventDefault() : startDrag(e, { t: 'item', id: group.id }, card.current ?? undefined))}
         onDragEnd={endDrag}
         onKeyDown={headKey}
       >
@@ -101,10 +102,11 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
             onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && (e.currentTarget as HTMLInputElement).blur()}
           />
         ) : (
-          <h2 onDblClick={() => setRenaming(true)}>{group.title}</h2>
+          <h2 onDblClick={() => !locked && setRenaming(true)}>{group.title}</h2>
         )}
-        <button class="ico" aria-label="Link ekle" title="Link ekle" onClick={() => setForm('new')}><Icon name="plus" size={17} /></button>
-        <button class="ico more" aria-label="Kart menüsü" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="dots" size={17} /></button>
+        {!locked && <button class="ico" aria-label="Link ekle" title="Link ekle" onClick={() => setForm('new')}><Icon name="plus" size={17} /></button>}
+        <button class={locked ? 'ico lock on' : 'ico lock'} aria-label={locked ? 'Kilidi aç' : 'Kartı kilitle'} aria-pressed={locked} title={locked ? 'Kilidi aç' : 'Kilitle: yeri ve içeriği değişmesin'} onClick={() => { setForm(null); setMenu(false); onChange({ locked: locked ? undefined : true }); }}><Icon name={locked ? 'lock' : 'lock-open'} size={16} /></button>
+        {!locked && <button class="ico more" aria-label="Kart menüsü" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="dots" size={17} /></button>}
       </header>
 
       {menu && (
@@ -141,23 +143,23 @@ export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onM
               <a
                 href={l.url}
                 title={l.desc ? `${l.title} — ${l.desc}` : l.url}
-                draggable
-                onDragStart={(e) => startDrag(e, { t: 'link', id: l.id })}
+                draggable={!locked}
+                onDragStart={(e) => (locked ? e.preventDefault() : startDrag(e, { t: 'link', id: l.id }))}
                 onDragEnd={() => { endDrag(); setBefore(undefined); }}
                 onKeyDown={(e) => linkKey(e, l.id)}
               >
                 <Favicon url={l.url} title={l.title} icon={l.icon} />
                 <span class="txt"><span class="t">{l.title}</span>{!tiles && l.desc && <span class="d">{l.desc}</span>}</span>
               </a>
-              <span class="tools">
+              {!locked && <span class="tools">
                 <button aria-label={`${l.title} linkini düzenle`} onClick={() => setForm(l.id)}><Icon name="pencil" size={14} /></button>
                 <button aria-label={`${l.title} linkini sil`} onClick={() => removeLink(l.id)}><Icon name="x" size={14} /></button>
-              </span>
+              </span>}
             </li>
           );
         })}
       </ul>
-      {group.links.length === 0 && !form && <button class="empty-add" onClick={() => setForm('new')}><Icon name="plus" size={14} /> İlk linki ekle</button>}
+      {group.links.length === 0 && !form && !locked && <button class="empty-add" onClick={() => setForm('new')}><Icon name="plus" size={14} /> İlk linki ekle</button>}
     </article>
   );
 }

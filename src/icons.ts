@@ -14,6 +14,8 @@ import confetti from '@tabler/icons/outline/confetti.svg?raw';
 import dots from '@tabler/icons/outline/dots.svg?raw';
 import grip_vertical from '@tabler/icons/outline/grip-vertical.svg?raw';
 import hourglass from '@tabler/icons/outline/hourglass.svg?raw';
+import lock from '@tabler/icons/outline/lock.svg?raw';
+import lock_open from '@tabler/icons/outline/lock-open.svg?raw';
 import menu_2 from '@tabler/icons/outline/menu-2.svg?raw';
 import mood_smile from '@tabler/icons/outline/mood-smile.svg?raw';
 import notes from '@tabler/icons/outline/notes.svg?raw';
@@ -32,7 +34,7 @@ import duckduckgo from './icons/brands/duckduckgo.svg?raw';
 const OUTLINE = {
   'brand-bing': brand_bing, 'brand-google': brand_google, check, checklist, 'chevron-down': chevron_down, clock, 'clock-play': clock_play,
   cloud, 'cloud-fog': cloud_fog, 'cloud-rain': cloud_rain, 'cloud-storm': cloud_storm, confetti, dots, 'grip-vertical': grip_vertical,
-  hourglass, 'menu-2': menu_2, 'mood-smile': mood_smile, notes, pencil, photo, plus, search, settings, snowflake, sun, 'temperature-sun': temperature_sun, x,
+  hourglass, lock, 'lock-open': lock_open, 'menu-2': menu_2, 'mood-smile': mood_smile, notes, pencil, photo, plus, search, settings, snowflake, sun, 'temperature-sun': temperature_sun, x,
 };
 const FILLED = { brave, duckduckgo };
 

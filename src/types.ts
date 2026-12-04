@@ -9,7 +9,7 @@ export interface Link { id: string; title: string; url: string; desc?: string; i
 
 // col/y: serbest düzende kullanıcının istediği konum (sütun indeksi, px); yoksa otomatik yerleşir.
 // ox: sütun içinde piksel kayması (dar kartı sütunun sağına/ortasına koymak için).
-export interface Pos { col?: number; y?: number; ox?: number }
+export interface Pos { col?: number; y?: number; ox?: number; locked?: boolean } // locked: yer/boyut/içerik düzenleme kilitli
 // Kart başına renk: zemin, üst şerit ya da ikisi. Yoksa genel kart rengini izler.
 export type Tint = 'fill' | 'stripe' | 'both';
 export interface Paint { color?: string; tint?: Tint }

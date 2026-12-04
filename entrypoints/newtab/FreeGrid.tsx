@@ -137,7 +137,7 @@ export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }:
         return (
           <div key={it.id} class="fcell" style={style}>
             <div class="fcell-in" data-id={it.id}>{render(it)}</div>
-            {p && <div class={live2?.id === it.id ? 'rz on' : 'rz'} role="separator" aria-orientation="vertical" aria-label="Kart genişliği" draggable={false} onPointerDown={(e) => startResize(e, it, p.col)} />}
+            {p && !it.locked && <div class={live2?.id === it.id ? 'rz on' : 'rz'} role="separator" aria-orientation="vertical" aria-label="Kart genişliği" draggable={false} onPointerDown={(e) => startResize(e, it, p.col)} />}
           </div>
         );
       })}
