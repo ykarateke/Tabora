@@ -50,8 +50,8 @@ jobs:
       - name: Stamp version into the build (working copy only, not committed)
         run: npm pkg set version="${{ steps.version.outputs.version }}"
 
-      - name: Build and zip
-        run: pnpm zip
+      - name: Build and zip for every browser
+        run: pnpm zip:all # chrome, edge, firefox (the extra *-sources.zip is not uploaded; GitHub already provides the source archive)
 
       - name: Publish GitHub Release
         env:
@@ -59,15 +59,36 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           TAG="v${VERSION}"
-          ZIP=".output/tabora-${VERSION}-chrome.zip"
-          test -f "$ZIP" || { echo "::error::Expected $ZIP was not produced"; ls -la .output; exit 1; }
+          ASSETS=(
+            ".output/tabora-${VERSION}-chrome.zip"
+            ".output/tabora-${VERSION}-edge.zip"
+            ".output/tabora-${VERSION}-firefox.zip"
+          )
+          for f in "${ASSETS[@]}"; do
+            test -f "$f" || { echo "::error::Expected $f was not produced"; ls -la .output; exit 1; }
+          done
+
+          cat <<'NOTES' | sed "s/VERSION/${VERSION}/g" > release-notes.md
+          ## Which file should I download?
+
+          | Your browser | Download | How to install |
+          | --- | --- | --- |
+          | **Chrome, Brave, Opera, Vivaldi, Arc** and other Chromium browsers | `tabora-VERSION-chrome.zip` | Unzip, open `chrome://extensions` (Brave: `brave://extensions`), turn on **Developer mode**, **Load unpacked**, pick the folder |
+          | **Microsoft Edge** | `tabora-VERSION-edge.zip` | Unzip, open `edge://extensions`, turn on **Developer mode**, **Load unpacked**, pick the folder |
+          | **Firefox** (121 or newer) | `tabora-VERSION-firefox.zip` | Open `about:debugging#/runtime/this-firefox`, **Load Temporary Add-on**, pick the zip. Temporary add-ons are removed when Firefox restarts (see the README for details) |
+
+          Safari is not supported. In Firefox, link icons show as letter avatars because Firefox has no favicon API for extensions.
+
+          NOTES
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG exists (re-run): replacing the asset."
-            gh release upload "$TAG" "$ZIP" --clobber
+            echo "Release $TAG exists (re-run): replacing the assets."
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
-            gh release create "$TAG" "$ZIP" \
+            gh release create "$TAG" "${ASSETS[@]}" \
               --target "$GITHUB_SHA" \
               --title "Tabora v${VERSION}" \
+              --notes-file release-notes.md \
               --generate-notes \
               --latest
           fi
