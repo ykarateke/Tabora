@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { delBlob, putBlob } from '../../src/blobstore';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
 import { addTrash, entryOf, removeTrash, restoreEntry, type TrashEntry } from '../../src/trash';
-import { loadTrash, saveTrash } from '../../src/store';
+import { loadPagesMirror, loadTrash, saveTrash } from '../../src/store';
 import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem, sanitizeLinks, sanitizePages } from '../../src/model';
 import { countLinks, type ImportGroup } from '../../src/bookmarks';
 import { resolveRegion } from '../../src/region';
@@ -31,9 +31,12 @@ import { WidgetBody } from './widgets/registry';
 interface UndoToast { label: string; snap: Page[]; active: string; key: number; trashId?: string }
 
 export function App() {
-  const [pages, setPages] = useState<Page[]>([]);
-  const [active, setActive] = useState('');
-  const [loaded, setLoaded] = useState(false);
+  // Senkron ayna varsa kartlar ilk karede çizilir (asenkron depoyu beklemeden); depo cevabı gelince yalnızca farklıysa uygulanır.
+  const [boot] = useState(loadPagesMirror);
+  const [pages, setPages] = useState<Page[]>(boot ?? []);
+  const [active, setActive] = useState(boot?.[0]?.id ?? '');
+  const [loaded, setLoaded] = useState(boot !== null);
+  const [synced, setSynced] = useState(false); // depodan gerçek okuma bitti: kaydetme/dış değişikliği benimseme ancak sonra
   const [settings, setSettings] = useState<S>(loadMirror);
   const [settingsOpen, setSettingsOpen] = useState(() => location.hash === '#ayarlar');
   const [gallery, setGallery] = useState(() => location.hash === '#galeri');
@@ -57,7 +60,7 @@ export function App() {
   const pagesRef = useRef<Page[]>([]);
   pagesRef.current = pages;
   useEffect(() => {
-    if (!loaded || typeof browser === 'undefined' || !browser.storage?.onChanged) return;
+    if (!synced || typeof browser === 'undefined' || !browser.storage?.onChanged) return;
     const adopt = (raw: unknown, tries = 0) => {
       const next = sanitizePages(raw);
       if (!next.length || JSON.stringify(next) === JSON.stringify(pagesRef.current)) return;
@@ -69,21 +72,22 @@ export function App() {
     const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => { if (area === 'local' && changes.pages) adopt(changes.pages.newValue); };
     browser.storage.onChanged.addListener(onChanged as never);
     return () => browser.storage.onChanged.removeListener(onChanged as never);
-  }, [loaded]);
+  }, [synced]);
 
   useEffect(() => {
     Promise.all([loadPages(), loadSettings(), loadTrash()]).then(([p, s, t]) => {
       setTrash(t);
-      setPages(p);
-      setActive(p[0]!.id);
-      setSettings(s);
+      setPages((cur) => (JSON.stringify(cur) === JSON.stringify(p) ? cur : p));
+      setActive((cur) => (p.some((x) => x.id === cur) ? cur : p[0]!.id));
+      setSettings((cur) => (JSON.stringify(cur) === JSON.stringify(s) ? cur : s));
       applyLook(s, currentHour());
       setLoaded(true);
+      setSynced(true);
     });
   }, []);
   useEffect(() => {
-    if (loaded) void savePages(pages);
-  }, [pages, loaded]);
+    if (synced) void savePages(pages);
+  }, [pages, synced]);
 
   const changeSettings = (patch: Partial<S>) => {
     const next = { ...settings, ...patch };

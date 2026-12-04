@@ -27,7 +27,25 @@ export async function loadPages(): Promise<Page[]> {
   return pages.length ? pages : [newPage('Anasayfa')];
 }
 
-export const savePages = (pages: Page[]) => write('pages', pages);
+// Senkron ayna: yeni sekme açılırken kartlar asenkron depoyu beklemeden ilk karede çizilsin (asıl kaynak storage.local).
+// Popup da savePages ile yazdığı için ayna güncel kalır; çelişkide açılıştan sonra storage.local uygulanır.
+const MIRROR = 'tabora:pages';
+const MIRROR_MAX = 1_000_000;
+export function loadPagesMirror(): Page[] | null {
+  try {
+    const raw = localStorage.getItem(MIRROR);
+    if (!raw) return null;
+    const pages = sanitizePages(JSON.parse(raw));
+    return pages.length ? pages : null;
+  } catch { return null; }
+}
+function writeMirror(pages: Page[]) {
+  try {
+    const s = JSON.stringify(pages);
+    if (s.length <= MIRROR_MAX) localStorage.setItem(MIRROR, s); else localStorage.removeItem(MIRROR);
+  } catch { /* kota dolu: ayna olmadan devam */ }
+}
+export const savePages = (pages: Page[]) => { writeMirror(pages); return write('pages', pages); };
 
 // Çöp kutusu (Docs/06 §23): ayrı anahtar, açılışta budanır.
 export const loadTrash = async (): Promise<TrashEntry[]> => pruneTrash(sanitizeTrash(await read<unknown>('trash:v1')));
