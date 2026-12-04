@@ -1,7 +1,7 @@
 // Serbest düzen: saf yerleşim mantığı. Kullanıcının istediği konum (col, y) saklanır; çakışmalar yalnızca
 // çizimde aşağı itilir (itilmiş konum kaydedilmez), böylece bir kart küçülünce alttakiler eski yerine döner.
 import { SIZE_SPAN } from './model';
-import type { Item } from './types';
+import type { Item, Size } from './types';
 
 export const COL_W = 290; // kart genişliği (px)
 export const GAP = 16;
@@ -10,7 +10,9 @@ const DEFAULT_H = 200;
 
 export interface Placed { col: number; y: number; span: number; h: number }
 
-export const spanOf = (it: Item, cols: number) => Math.min(SIZE_SPAN[it.size], cols);
+export const spanOf = (it: Item, cols: number) => Math.min(it.span ?? SIZE_SPAN[it.size], cols);
+// Menüdeki S/M/L vurgusu: özel genişlikte (span 1–3 dışı) hiçbiri seçili görünmez.
+export const sizeOfSpan = (it: Item) => (it.span === undefined ? it.size : (({ 1: 'S', 2: 'M', 3: 'L' }) as Record<number, Size | undefined>)[it.span]);
 export const hasPos = (it: Item) => it.col !== undefined && it.y !== undefined;
 
 const overlapsCols = (a: Placed, b: Placed) => a.col < b.col + b.span && b.col < a.col + a.span;

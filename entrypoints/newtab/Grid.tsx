@@ -1,8 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, inSecondHalf } from '../../src/dnd';
-import { GAP } from '../../src/layout';
-import { SIZE_SPAN } from '../../src/model';
+import { GAP, spanOf } from '../../src/layout';
 import { useGridMetrics } from './useGrid';
 import type { Item } from '../../src/types';
 
@@ -65,7 +64,7 @@ export function Grid({ items, render, onMoveItem, footer }: Props) {
           <div
             key={it.id}
             class={`cell${mark}`}
-            style={{ gridColumn: `span ${Math.min(SIZE_SPAN[it.size], cols)}`, gridRowEnd: `span ${rows[it.id] ?? 24}` }}
+            style={{ gridColumn: `span ${spanOf(it, cols)}`, gridRowEnd: `span ${rows[it.id] ?? 24}` }}
             onDragOver={(e) => {
               const p = dragging();
               if (p?.t !== 'item' || p.id === it.id || !itemDrag(e)) return;

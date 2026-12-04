@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { SWATCHES } from '../../src/cardstyle';
+import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
 import type { Size, Tint } from '../../src/types';
 
 interface Props {
-  size: Size;
+  size?: Size;
   onSize: (s: Size) => void;
   onFirst: () => void;
   onLast: () => void;
@@ -16,13 +17,16 @@ interface Props {
   color?: string;
   tint?: Tint;
   onPaint?: (color: string | undefined, tint: Tint | undefined) => void;
+  type?: Partial<TypeStyle>;
+  globalType?: TypeStyle;
+  onType?: (t: Partial<TypeStyle> | undefined) => void;
   children?: ComponentChildren;
 }
 
 const SIZES: [Size, string][] = [['S', 'Küçük'], ['M', 'Orta'], ['L', 'Büyük']];
 
 // Grup ve widget kartlarının ortak kart menüsü.
-export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onRename, view, onView, color, tint, onPaint, children }: Props) {
+export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onRename, view, onView, color, tint, onPaint, type, globalType, onType, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && onClose();
@@ -71,6 +75,22 @@ export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onR
               ))}
             </div>
           )}
+        </div>
+      )}
+      {onType && (
+        <div class="row-type" role="group" aria-label="Kart yazısı">
+          <span>Yazı</span>
+          {([['titleWeight', 'Başlık', 100], ['linkWeight', 'Link', 100], ['linkSize', 'Punto', 1], ['gap', 'Aralık', 1]] as [keyof TypeStyle, string, number][]).map(([k, name, step]) => {
+            const val = type?.[k] ?? (globalType ?? DEFAULT_TYPE)[k];
+            return (
+              <label>
+                <span>{name}</span>
+                <input type="range" min={TYPE_RANGE[k][0]} max={TYPE_RANGE[k][1]} step={step} value={val} aria-label={`${name} yazısı`} onInput={(e) => onType({ ...type, [k]: Number((e.currentTarget as HTMLInputElement).value) })} />
+                <b>{val}</b>
+              </label>
+            );
+          })}
+          {type && Object.keys(type).length > 0 && <button onClick={() => onType(undefined)}>Genele dön</button>}
         </div>
       )}
       {children}

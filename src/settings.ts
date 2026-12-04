@@ -1,5 +1,6 @@
 import type { IconName } from './icons';
 import { applyCard, DEFAULT_CARD, sanitizeCard, type CardStyle } from './cardstyle';
+import { applyType, DEFAULT_TYPE, sanitizeType, type TypeStyle } from './typestyle';
 import { applyMode, modeFromImage, paletteById, PALETTES } from './palettes';
 import { isHex, type ImageLook } from './wallpaper';
 import { read, write } from './store';
@@ -20,10 +21,11 @@ export interface Settings {
   bg: 'palette' | 'image'; imageLook: ImageLook | null; dim: number; blur: number;
   layout: 'free' | 'auto';
   card: CardStyle;
+  type: TypeStyle;
 }
 export const DEFAULTS: Settings = {
   palette: 'murekkep', theme: 'auto', animated: true, engine: 'google',
-  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD,
+  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD, type: DEFAULT_TYPE,
 };
 
 const clamp = (v: unknown, min: number, max: number, d: number) =>
@@ -52,6 +54,7 @@ export function sanitize(raw: unknown): Settings {
     blur: clamp(r.blur, 0, 20, DEFAULTS.blur),
     layout: r.layout === 'auto' ? 'auto' : 'free',
     card: sanitizeCard(r.card),
+    type: sanitizeType(r.type),
   };
 }
 
@@ -64,7 +67,7 @@ export async function saveSettings(s: Settings) {
   await write('settings', s);
 }
 
-type Look = Pick<Settings, 'palette' | 'theme' | 'bg' | 'imageLook' | 'dim' | 'blur' | 'card'>;
+type Look = Pick<Settings, 'palette' | 'theme' | 'bg' | 'imageLook' | 'dim' | 'blur' | 'card' | 'type'>;
 
 export function resolveTheme(look: Look, hour: number): 'light' | 'dark' {
   if (look.theme !== 'auto') return look.theme;
@@ -80,6 +83,7 @@ export function applyLook(look: Look, hour: number) {
   const mode = look.bg === 'image' && look.imageLook ? modeFromImage(look.imageLook, theme) : paletteById(look.palette)[theme];
   applyMode(mode, theme);
   // Arka plan temsili rengi: görselin ortalaması ya da palet zemini (yazı kontrastı hesabı için).
+  applyType(look.type);
   applyCard(look.card, { theme, paper: mode.paper, ink: mode.ink, bg: look.bg === 'image' && look.imageLook ? look.imageLook.avg : mode.paper });
   root.dataset.bg = look.bg === 'image' && look.imageLook ? 'image' : 'palette';
   root.style.setProperty('--dim', String(look.dim));

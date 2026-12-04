@@ -126,3 +126,9 @@ Ayarlar → **Kartlar**: kart ve widget'ların, sayfa hapının, arama çubuğun
 - **Kart rengi:** her grup ve widget kartının ⋯ menüsünde **Renk** satırı: "Genel" (genel kart rengini izler), 7 hazır renk ve serbest renk seçici. Renk seçilince **Zemin / Şerit / İkisi** seçilir: Zemin kartın zeminini boyar (genel saydamlık ve bulanıklık korunur, yazı rengi otomatik okunaklı seçilir); Şerit kartın üstüne 5 px renkli şerit çizer; İkisi her ikisini yapar. Kayıt `item.color` + `item.tint` olarak yedeğe girer.
 - **Açılış:** eskiden önce hand-drawn SVG manzara görünüp ardından Three.js shader'ı üstüne biniyordu (ikisi farklı resim). Artık: ayarlar `localStorage` aynasından senkron okunur (doğru palet/arka plan ilk renderdan itibaren), Three.js parçası storage/render ile paralel indirilir, ilk boyamada o saat ve palete uygun **gökyüzü gradyanı** gösterilir ve shader hazır olunca 350 ms'de üstüne biner. SVG manzara yalnızca WebGL açılamazsa yedek olarak kalır; animasyon kapalıyken Three.js hiç indirilmez.
 - **Menüler** (⋯, motor listesi, sağ alt menü) tam opaktır: kartın bulanık camı içinde açıldıklarında alttaki komşu kartı bulanıklaştıramadıkları için yazı sızıyordu.
+
+
+## 18. Kart yazı stili ve serbest genişlik
+- **Yazı stili** (`src/typestyle.ts`): başlık/link kalınlığı (400–800), başlık/link boyutu, link satır aralığı. Varsayılan eskisinden ince (başlık 600, link 500). Genel ayar: Ayarlar > Kartlar > Yazı; kart başına üstüne yazma: kart menüsü > Yazı ("Genele dön" ile temizlenir). Değerler CSS değişkeni (`--t-tw/--t-lw/--t-ts/--t-ls/--t-gap`) olarak kökte ya da kartta uygulanır.
+- **Serbest genişlik**: `Item.span` (1–8 sütun). Kartın sağ kenarındaki tutamaçtan sürüklenir, sütuna oturur, çakışan kartlar `layout.resolve` ile alta itilir. Menüdeki Küçük/Orta/Büyük `span`'ı temizleyip eski `size` değerine döner; özel genişlikte hiçbiri seçili görünmez.
+- Yükseklik içerikten gelir, elle ayarlanamaz.

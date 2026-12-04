@@ -154,7 +154,7 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 .card { position: relative; padding: 12px 8px 10px; border-radius: var(--glass-radius, 20px); border: 1px solid var(--glass-border, var(--line)); background: var(--stripe-layer, linear-gradient(transparent, transparent)) top / 100% 5px no-repeat, var(--glass); backdrop-filter: blur(var(--glass-blur, 18px));  box-shadow: var(--glass-shadow, none); }
 .card > header { display: flex; align-items: center; gap: 0; padding: 0 2px 6px 8px; cursor: grab; border-radius: 10px; }
 .card > header:active { cursor: grabbing; }
-.card h2, .card .title { margin: 0; flex: 1; min-width: 0; font: 700 16px/28px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card h2, .card .title { margin: 0; flex: 1; min-width: 0; font: var(--t-tw, 600) var(--t-ts, 16px)/28px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .title { background: transparent; border: 0; border-bottom: 1px dashed var(--mist); padding: 1px 2px; outline: none; }
 .card > header { position: relative; }
 .grip { position: absolute; left: -6px; top: 50%; transform: translateY(-50%); display: grid; color: var(--text-2); opacity: 0; transition: opacity .12s; user-select: none; pointer-events: none; }
@@ -166,11 +166,11 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 
 .links { list-style: none; margin: 0; padding: 0; }
 .links li { position: relative; }
-.links a { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; font-weight: 600; line-height: 20px; color: inherit; text-decoration: none; transition: background .12s; }
+.links a { display: flex; align-items: center; gap: 8px; padding: calc(var(--t-gap, 2px) + 2px) 8px; border-radius: 10px; font-weight: var(--t-lw, 500); font-size: var(--t-ls, 14px); line-height: 20px; color: inherit; text-decoration: none; transition: background .12s; }
 .links a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .txt { display: grid; min-width: 0; }
 .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.d { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d { font-size: calc(var(--t-ls, 14px) - 2px); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; opacity: 0; transition: opacity .1s; border-radius: 8px; background: color-mix(in srgb, var(--paper) 88%, transparent); }
 .links li:hover .tools, .tools:focus-within { opacity: 1; }
 .tools button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 13px; }
@@ -181,7 +181,7 @@ input[type=range] { width: 100%; accent-color: var(--sun); }
 .links.tiles a { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 4px 8px; text-align: center; }
 .links.tiles .fav { width: 36px; height: 36px; border-radius: 9px; }
 .links.tiles .fav.letter { font-size: 16px; }
-.links.tiles .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; line-height: 1.25; }
+.links.tiles .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: calc(var(--t-ls, 14px) - 1px); line-height: 1.25; }
 .links.tiles .tools { top: 2px; right: 2px; transform: none; }
 .links li.drop-before::before, .links li.drop-end::after { content: ''; position: absolute; background: var(--sun); border-radius: 2px; z-index: 2; pointer-events: none; }
 .links.list li.drop-before::before { left: 8px; right: 8px; top: -1px; height: 2px; }
@@ -329,3 +329,13 @@ button.primary { padding: 8px 16px; border: 0; border-radius: 10px; }
 .pop .swatches { gap: 6px; }
 .pop .swatch { display: block; width: 22px; height: 22px; padding: 0; border-radius: 50%; }
 .pop .swatches input[type=color] { width: 24px; height: 24px; }
+
+/* ---- Kart genişliği tutamacı ---- */
+.rz { position: absolute; top: 12px; bottom: 12px; right: -7px; width: 14px; cursor: ew-resize; z-index: 4; touch-action: none; opacity: 0; transition: opacity .12s; }
+.rz::after { content: ''; position: absolute; top: 50%; left: 5px; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--sun); }
+.fcell:hover > .rz, .rz.on { opacity: .85; }
+body.resizing { cursor: ew-resize; user-select: none; }
+.row-type { display: grid; gap: 6px; padding: 6px 12px 8px; font-size: 13px; color: var(--text-2); }
+.row-type label { display: grid; grid-template-columns: 54px 1fr 34px; align-items: center; gap: 8px; }
+.row-type b { font-weight: 500; color: var(--text); text-align: right; }
+.row-type button { justify-self: start; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12px; }

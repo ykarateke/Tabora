@@ -11,15 +11,17 @@ interface Props {
   items: Item[];
   render: (item: Item) => ComponentChildren;
   onPlace: (id: string, col: number, y: number) => void;
+  onResize: (id: string, span: number) => void;
   onAssign: (items: Item[]) => void; // konumu olmayan öğelere otomatik konum verildi
   footer?: ComponentChildren;
 }
 
 // Serbest düzen: öğeler sütun + y konumuna mutlak yerleşir; kart boş bir yere de bırakılabilir, çakışma alta itilir.
-export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
+export function FreeGrid({ items, render, onPlace, onResize, onAssign, footer }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const [ghost, setGhost] = useState<(Placed & { col: number; y: number }) | null>(null);
+  const [live2, setLive2] = useState<{ id: string; span: number } | null>(null); // sürüklenen genişlik
   const [lastDropped, setLastDropped] = useState<string | undefined>();
 
   const { wrap, cols, colW, width } = useGridMetrics();
@@ -51,10 +53,35 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
     if (missing.length && missing.every((i) => heights[i.id] !== undefined)) onAssign(autoPlace(items, heights, cols));
   }, [missing.length, missing.map((m) => m.id).join(','), Object.keys(heights).length, cols]);
 
-  const placed = useMemo(() => resolve(items, heights, cols, lastDropped), [items, heights, cols, lastDropped]);
+  const shown = useMemo(() => (live2 ? items.map((i) => (i.id === live2.id ? { ...i, span: live2.span } : i)) : items), [items, live2]);
+  const placed = useMemo(() => resolve(shown, heights, cols, live2?.id ?? lastDropped), [shown, heights, cols, lastDropped, live2]);
   const bottom = bottomOf(placed);
   const footerY = bottom + (bottom ? GAP : 0);
   const height = footerY + FOOTER_H + 240;
+
+  // Sağ kenar tutamacı: sürüklerken sütun sayısı canlı değişir, bırakınca kaydedilir.
+  const startResize = (e: PointerEvent, it: Item, col: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const h = e.currentTarget as HTMLElement;
+    h.setPointerCapture(e.pointerId);
+    const left = (h.parentElement as HTMLElement).getBoundingClientRect().left;
+    document.body.classList.add('resizing');
+    const spanAt = (x: number) => Math.max(1, Math.min(cols - col, Math.round((x - left + GAP) / (colW + GAP))));
+    let cur = spanOf(it, cols);
+    const move = (ev: PointerEvent) => { cur = spanAt(ev.clientX); setLive2({ id: it.id, span: cur }); };
+    const up = () => {
+      h.removeEventListener('pointermove', move);
+      h.removeEventListener('pointerup', up);
+      h.removeEventListener('pointercancel', up);
+      document.body.classList.remove('resizing');
+      setLive2(null);
+      if (cur !== spanOf(it, cols)) onResize(it.id, cur);
+    };
+    h.addEventListener('pointermove', move);
+    h.addEventListener('pointerup', up);
+    h.addEventListener('pointercancel', up);
+  };
 
   const itemDrag = (e: DragEvent) => dragging()?.t === 'item' && (e.preventDefault(), true);
   const target = (e: DragEvent) => {
@@ -89,7 +116,7 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
       }}
       onDragLeave={(e) => !el.current?.contains(e.relatedTarget as Node) && setGhost(null)}
     >
-      {items.map((it) => {
+      {shown.map((it) => {
         const p = placed[it.id];
         const span = spanOf(it, cols);
         // Preact 11 sayılara otomatik px eklemez: birimler açıkça yazılır.
@@ -100,6 +127,7 @@ export function FreeGrid({ items, render, onPlace, onAssign, footer }: Props) {
         return (
           <div key={it.id} class="fcell" style={style}>
             <div class="fcell-in" data-id={it.id}>{render(it)}</div>
+            {p && <div class={live2?.id === it.id ? 'rz on' : 'rz'} role="separator" aria-orientation="vertical" aria-label="Kart genişliği" draggable={false} onPointerDown={(e) => startResize(e, it, p.col)} />}
           </div>
         );
       })}

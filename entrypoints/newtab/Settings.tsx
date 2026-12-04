@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { buildExport, parseImport } from '../../src/backup';
 import { DEFAULT_CARD, glassContrast, matchPreset, PRESETS, SWATCHES, type CardStyle } from '../../src/cardstyle';
+import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
 import { PALETTES } from '../../src/palettes';
 import { ENGINES, type EngineId, type Settings as S, type ThemePref } from '../../src/settings';
 import type { Page } from '../../src/types';
@@ -34,6 +35,7 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
 
+  const setType = (patch: Partial<TypeStyle>) => onChange({ type: { ...settings.type, ...patch } });
   const setCard = (patch: Partial<CardStyle>) => onChange({ card: { ...settings.card, ...patch } });
 
   const upload = async (f: File | undefined) => {
@@ -164,6 +166,17 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
               <input type="range" min="0" max="32" value={settings.card.radius} aria-label="Köşe yuvarlaklığı" onInput={(e) => setCard({ radius: Number((e.currentTarget as HTMLInputElement).value) })} />
             </label>
           </div>
+
+          <p class="hint" style={{ marginBottom: '8px' }}>Yazı</p>
+          <div class="sliders">
+            {([['titleWeight', 'Başlık kalınlığı', 100, ''], ['titleSize', 'Başlık boyutu', 1, 'px'], ['linkWeight', 'Link kalınlığı', 100, ''], ['linkSize', 'Link boyutu', 1, 'px'], ['gap', 'Satır aralığı', 1, 'px']] as [keyof TypeStyle, string, number, string][]).map(([k, name, step, unit]) => (
+              <label>
+                <span>{name} <b>{settings.type[k]}{unit}</b></span>
+                <input type="range" min={TYPE_RANGE[k][0]} max={TYPE_RANGE[k][1]} step={step} value={settings.type[k]} aria-label={name} onInput={(e) => setType({ [k]: Number((e.currentTarget as HTMLInputElement).value) })} />
+              </label>
+            ))}
+          </div>
+          <button class="chip" onClick={() => onChange({ type: DEFAULT_TYPE })}>Yazıyı sıfırla</button>
 
           <p class="hint" style={{ marginBottom: '8px' }}>Renk</p>
           <div class="swatches" role="group" aria-label="Kart rengi">

@@ -2,6 +2,8 @@ import { useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
 import type { GroupItem, Link, Size } from '../../src/types';
 import { cardVars } from '../../src/cardstyle';
+import { typeVars, type TypeStyle } from '../../src/typestyle';
+import { sizeOfSpan } from '../../src/layout';
 import { CardMenu } from './CardMenu';
 import { Favicon } from './Favicon';
 import { Icon } from './Icon';
@@ -9,6 +11,7 @@ import { LinkForm } from './LinkForm';
 
 interface Props {
   group: GroupItem;
+  globalType: TypeStyle;
   autoEdit: boolean;
   onChange: (patch: Partial<GroupItem>, undoLabel?: string) => void;
   onDelete: () => void;
@@ -19,7 +22,7 @@ interface Props {
   onLast: () => void;
 }
 
-export function GroupCard({ group, autoEdit, onChange, onDelete, onMoveLink, onNudgeLink, onNudgeItem, onFirst, onLast }: Props) {
+export function GroupCard({ group, globalType, autoEdit, onChange, onDelete, onMoveLink, onNudgeLink, onNudgeItem, onFirst, onLast }: Props) {
   const card = useRef<HTMLElement>(null);
   const [form, setForm] = useState<'new' | string | null>(null); // 'new' ya da düzenlenen linkin id'si
   const [menu, setMenu] = useState(false);
@@ -74,7 +77,7 @@ export function GroupCard({ group, autoEdit, onChange, onDelete, onMoveLink, onN
     <article
       ref={card}
       class={form || menu ? 'card raised' : 'card'}
-      style={group.color ? cardVars(group.color, group.tint) : undefined}
+      style={{ ...(group.color ? cardVars(group.color, group.tint) : {}), ...(group.type ? typeVars(group.type) : {}) }}
       onDragLeave={(e) => !card.current?.contains(e.relatedTarget as Node) && setBefore(undefined)}
     >
       <header
@@ -106,8 +109,11 @@ export function GroupCard({ group, autoEdit, onChange, onDelete, onMoveLink, onN
 
       {menu && (
         <CardMenu
-          size={group.size}
-          onSize={(size: Size) => onChange({ size })}
+          size={sizeOfSpan(group)}
+          onSize={(size: Size) => onChange({ size, span: undefined })}
+          type={group.type}
+          globalType={globalType}
+          onType={(type) => onChange({ type })}
           view={group.view}
           onView={(view) => onChange({ view })}
           color={group.color}

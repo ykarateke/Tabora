@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { endDrag, startDrag } from '../../src/dnd';
+import { sizeOfSpan } from '../../src/layout';
 import { cardVars } from '../../src/cardstyle';
 import type { Size, Tint, WidgetItem } from '../../src/types';
 import { WIDGETS } from '../../src/widgets';
@@ -46,7 +47,7 @@ export function WidgetFrame({ item, onSize, onPaint, onDelete, onNudge, onFirst,
         <h2>{meta.name}</h2>
         <button class="ico more" aria-label="Widget menüsü" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="dots" size={17} /></button>
       </header>
-      {menu && <CardMenu size={item.size} onSize={onSize} color={item.color} tint={item.tint} onPaint={onPaint} onFirst={onFirst} onLast={onLast} onDelete={onDelete} onClose={() => setMenu(false)} />}
+      {menu && <CardMenu size={sizeOfSpan(item)} onSize={onSize} color={item.color} tint={item.tint} onPaint={onPaint} onFirst={onFirst} onLast={onLast} onDelete={onDelete} onClose={() => setMenu(false)} />}
       <div class="w-body">{children}</div>
     </article>
   );

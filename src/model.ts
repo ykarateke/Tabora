@@ -1,6 +1,7 @@
 import { normalizeUrl } from './url';
 import { defaultConfig, sanitizeConfig, WIDGET_TYPES } from './widgets';
 import { isHexColor } from './cardstyle';
+import { sanitizeTypePartial, type TypeStyle } from './typestyle';
 import type { GroupItem, Item, Link, LinkIcon, Page, Size, WidgetType } from './types';
 
 export const uid = () => crypto.randomUUID();
@@ -46,14 +47,23 @@ function sanitizePaint(it: any): { color?: string; tint?: 'fill' | 'stripe' | 'b
   return { color: it.color.toLowerCase(), tint: it.tint === 'stripe' || it.tint === 'both' ? it.tint : 'fill' };
 }
 
+function sanitizeItemType(it: any): { type?: Partial<TypeStyle> } {
+  const t = sanitizeTypePartial(it?.type);
+  return Object.keys(t).length ? { type: t } : {};
+}
+
+function sanitizeSpan(it: any): { span?: number } {
+  return Number.isInteger(it?.span) && it.span >= 1 && it.span <= 8 ? { span: it.span } : {};
+}
+
 function sanitizeItems(raw: unknown): Item[] {
   return (Array.isArray(raw) ? raw : []).slice(0, 200).flatMap((it: any): Item[] => {
     const size: Size = SIZES.includes(it?.size) ? it.size : 'S'; // eski gruplar tek sütun: önceki 5 sütunlu görünüm korunur
     if (it?.kind === 'widget') {
       if (!WIDGET_TYPES.includes(it.type)) return [];
-      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it), ...sanitizePaint(it) }];
+      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it) }];
     }
-    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it), ...sanitizePaint(it) }];
+    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it), ...sanitizePaint(it), ...sanitizeSpan(it), ...sanitizeItemType(it) }];
   });
 }
 
