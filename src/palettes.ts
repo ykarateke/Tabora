@@ -68,9 +68,10 @@ export function applyMode(m: Mode, theme: 'light' | 'dark') {
   set('--text', m.ink);
   set('--text-2', 'color-mix(in srgb, var(--ink) 62%, transparent)');
   set('--line', 'color-mix(in srgb, var(--ink) 13%, transparent)');
-  set('--glass', theme === 'light'
-    ? 'color-mix(in srgb, color-mix(in srgb, var(--paper), white 40%) 68%, transparent)'
-    : 'color-mix(in srgb, color-mix(in srgb, var(--paper), black 25%) 66%, transparent)');
+  // Menü/form/çekmece gibi opak yüzeyler kart ayarından etkilenmez: tema jetonlarını ayrıca tutar.
+  set('--surf-text', m.ink); set('--surf-ink', m.ink); set('--surf-paper', m.paper);
+  set('--surf-text-2', 'color-mix(in srgb, ' + m.ink + ' 62%, transparent)');
+  set('--surf-line', 'color-mix(in srgb, ' + m.ink + ' 13%, transparent)');
   root.dataset.theme = theme;
 }
 
@@ -90,3 +91,15 @@ export function modeFromImage(look: ImageLook, theme: 'light' | 'dark'): Mode {
 }
 
 const cHex = hexToRgb255;
+
+// Shader'ın gökyüzü rengi (gündüz/gece karışımı) için CSS karşılığı: Three.js hazır olana kadar yer tutucu.
+export function skyGradient(p: Palette, hour: number): string {
+  const elev = Math.sin((Math.PI * (hour - 6)) / 12);
+  const x = Math.min(1, Math.max(0, (elev + 0.12) / 0.42));
+  const day = x * x * (3 - 2 * x);
+  const mixHex = (n: string, d: string) => {
+    const a = hexToRgb255(n), b = hexToRgb255(d);
+    return `rgb(${[0, 1, 2].map((i) => Math.round(a[i]! * (1 - day) + b[i]! * day)).join(',')})`;
+  };
+  return `linear-gradient(to top, ${mixHex(p.sky.nightBot, p.sky.dayBot)} 20%, ${mixHex(p.sky.nightTop, p.sky.dayTop)} 100%)`;
+}

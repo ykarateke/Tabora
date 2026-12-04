@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { buildExport, parseImport } from '../../src/backup';
+import { DEFAULT_CARD, glassContrast, matchPreset, PRESETS, SWATCHES, type CardStyle } from '../../src/cardstyle';
 import { PALETTES } from '../../src/palettes';
 import { ENGINES, type EngineId, type Settings as S, type ThemePref } from '../../src/settings';
 import type { Page } from '../../src/types';
@@ -16,6 +17,12 @@ interface Props {
   onClose: () => void;
 }
 
+// Hazır stil önizlemesi: zemin rengi ve saydamlık (renk yoksa açık cam).
+const previewFill = (c: CardStyle) => {
+  const [r, g, b] = c.color ? [1, 3, 5].map((i) => parseInt(c.color!.slice(i, i + 2), 16)) : [245, 240, 228];
+  return `rgba(${r}, ${g}, ${b}, ${c.opacity})`;
+};
+
 const THEMES: [ThemePref, string][] = [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']];
 
 export function Settings({ settings, pages, imageMissing, onChange, onImport, onUploadImage, onRemoveImage, onClose }: Props) {
@@ -26,6 +33,8 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
   const [imgMsg, setImgMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
+
+  const setCard = (patch: Partial<CardStyle>) => onChange({ card: { ...settings.card, ...patch } });
 
   const upload = async (f: File | undefined) => {
     if (!f) return;
@@ -125,6 +134,56 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
               </label>
             </div>
           )}
+        </section>
+
+        <section class="card-opts">
+          <h3>Kartlar</h3>
+          <div class="presets" role="group" aria-label="Hazır kart stilleri">
+            {PRESETS.map((p) => (
+              <button class={matchPreset(settings.card) === p.id ? 'preset on' : 'preset'} aria-pressed={matchPreset(settings.card) === p.id} onClick={() => onChange({ card: p.card })}>
+                <span class="pvwrap" aria-hidden="true">
+                  <i style={{ background: previewFill(p.card), backdropFilter: `blur(${Math.round(p.card.blur / 3)}px)`, borderRadius: `${Math.round(p.card.radius / 2.5)}px` }} />
+                </span>
+                {p.name}
+              </button>
+            ))}
+          </div>
+          {matchPreset(settings.card) === null && <p class="hint">Özel ayar kullanıyorsun.</p>}
+
+          <div class="sliders">
+            <label>
+              <span>Saydamlık <b>{Math.round(settings.card.opacity * 100)}%</b></span>
+              <input type="range" min="10" max="100" value={Math.round(settings.card.opacity * 100)} aria-label="Kart saydamlığı (düşük = daha saydam)" onInput={(e) => setCard({ opacity: Number((e.currentTarget as HTMLInputElement).value) / 100 })} />
+            </label>
+            <label>
+              <span>Bulanıklık <b>{settings.card.blur}px</b></span>
+              <input type="range" min="0" max="40" value={settings.card.blur} aria-label="Arka plan bulanıklığı" onInput={(e) => setCard({ blur: Number((e.currentTarget as HTMLInputElement).value) })} />
+            </label>
+            <label>
+              <span>Köşe <b>{settings.card.radius}px</b></span>
+              <input type="range" min="0" max="32" value={settings.card.radius} aria-label="Köşe yuvarlaklığı" onInput={(e) => setCard({ radius: Number((e.currentTarget as HTMLInputElement).value) })} />
+            </label>
+          </div>
+
+          <p class="hint" style={{ marginBottom: '8px' }}>Renk</p>
+          <div class="swatches" role="group" aria-label="Kart rengi">
+            <button class={settings.card.color === null ? 'swatch theme on' : 'swatch theme'} aria-label="Temadan" aria-pressed={settings.card.color === null} title="Temadan" onClick={() => setCard({ color: null })} />
+            {SWATCHES.map((s) => (
+              <button class={settings.card.color === s.color ? 'swatch on' : 'swatch'} style={{ background: s.color }} aria-label={s.name} aria-pressed={settings.card.color === s.color} title={s.name} onClick={() => setCard({ color: s.color })} />
+            ))}
+            <input type="color" aria-label="Özel renk seç" value={settings.card.color ?? '#ffffff'} onInput={(e) => setCard({ color: (e.currentTarget as HTMLInputElement).value })} />
+          </div>
+
+          <label class="row">
+            <span><b>Kenarlık</b></span>
+            <input type="checkbox" role="switch" checked={settings.card.border} onChange={(e) => setCard({ border: (e.currentTarget as HTMLInputElement).checked })} />
+          </label>
+          <label class="row">
+            <span><b>Gölge</b></span>
+            <input type="checkbox" role="switch" checked={settings.card.shadow} onChange={(e) => setCard({ shadow: (e.currentTarget as HTMLInputElement).checked })} />
+          </label>
+          {glassContrast() < 3.5 && <p class="msg" role="status">Yazı okunaklı olmayabilir. Saydamlığı azaltmayı dene.</p>}
+          {matchPreset(settings.card) !== 'cam' && <button class="link-btn" onClick={() => onChange({ card: DEFAULT_CARD })}>Varsayılana dön</button>}
         </section>
 
         <section>

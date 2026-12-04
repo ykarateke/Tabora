@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import type { Size } from '../../src/types';
+import { SWATCHES } from '../../src/cardstyle';
+import type { Size, Tint } from '../../src/types';
 
 interface Props {
   size: Size;
@@ -12,13 +13,16 @@ interface Props {
   onRename?: () => void;
   view?: 'list' | 'tiles';
   onView?: (v: 'list' | 'tiles') => void;
+  color?: string;
+  tint?: Tint;
+  onPaint?: (color: string | undefined, tint: Tint | undefined) => void;
   children?: ComponentChildren;
 }
 
 const SIZES: [Size, string][] = [['S', 'Küçük'], ['M', 'Orta'], ['L', 'Büyük']];
 
 // Grup ve widget kartlarının ortak kart menüsü.
-export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onRename, view, onView, children }: Props) {
+export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onRename, view, onView, color, tint, onPaint, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && onClose();
@@ -50,6 +54,25 @@ export function CardMenu({ size, onSize, onFirst, onLast, onDelete, onClose, onR
           {SIZES.map(([s, name]) => <button class={size === s ? 'on' : ''} aria-pressed={size === s} onClick={() => onSize(s)}>{name}</button>)}
         </div>
       </div>
+      {onPaint && (
+        <div class="row-color" role="group" aria-label="Kart rengi">
+          <span>Renk</span>
+          <div class="swatches">
+            <button class={!color ? 'swatch theme on' : 'swatch theme'} aria-label="Genel renk" aria-pressed={!color} title="Genel" onClick={() => onPaint(undefined, undefined)} />
+            {SWATCHES.map((s) => (
+              <button class={color === s.color ? 'swatch on' : 'swatch'} style={{ background: s.color }} aria-label={s.name} aria-pressed={color === s.color} title={s.name} onClick={() => onPaint(s.color, tint ?? 'fill')} />
+            ))}
+            <input type="color" aria-label="Özel renk seç" value={color ?? '#ffffff'} onInput={(e) => onPaint((e.currentTarget as HTMLInputElement).value, tint ?? 'fill')} />
+          </div>
+          {color && (
+            <div class="seg" role="group" aria-label="Renk görünümü">
+              {([['fill', 'Zemin'], ['stripe', 'Şerit'], ['both', 'İkisi']] as [Tint, string][]).map(([t, name]) => (
+                <button class={(tint ?? 'fill') === t ? 'on' : ''} aria-pressed={(tint ?? 'fill') === t} onClick={() => onPaint(color, t)}>{name}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {children}
       <button role="menuitem" onClick={run(onFirst)}>Başa al</button>
       <button role="menuitem" onClick={run(onLast)}>Sona al</button>

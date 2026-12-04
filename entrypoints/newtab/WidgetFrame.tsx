@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { endDrag, startDrag } from '../../src/dnd';
-import type { Size, WidgetItem } from '../../src/types';
+import { cardVars } from '../../src/cardstyle';
+import type { Size, Tint, WidgetItem } from '../../src/types';
 import { WIDGETS } from '../../src/widgets';
 import { CardMenu } from './CardMenu';
 import { Icon } from './Icon';
@@ -9,6 +10,7 @@ import { Icon } from './Icon';
 interface Props {
   item: WidgetItem;
   onSize: (s: Size) => void;
+  onPaint: (color: string | undefined, tint: Tint | undefined) => void;
   onDelete: () => void;
   onNudge: (axis: 'x' | 'y', dir: -1 | 1) => void;
   onFirst: () => void;
@@ -17,7 +19,7 @@ interface Props {
 }
 
 // Widget'ların ortak çerçevesi: grup kartıyla aynı başlık, sürükleme tutamacı ve kart menüsü.
-export function WidgetFrame({ item, onSize, onDelete, onNudge, onFirst, onLast, children }: Props) {
+export function WidgetFrame({ item, onSize, onPaint, onDelete, onNudge, onFirst, onLast, children }: Props) {
   const card = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(false);
   const meta = WIDGETS[item.type];
@@ -31,7 +33,7 @@ export function WidgetFrame({ item, onSize, onDelete, onNudge, onFirst, onLast, 
   };
 
   return (
-    <article ref={card} class={menu ? 'card widget raised' : 'card widget'}>
+    <article ref={card} class={menu ? 'card widget raised' : 'card widget'} style={item.color ? cardVars(item.color, item.tint) : undefined}>
       <header
         draggable
         tabIndex={0}
@@ -44,7 +46,7 @@ export function WidgetFrame({ item, onSize, onDelete, onNudge, onFirst, onLast, 
         <h2>{meta.name}</h2>
         <button class="ico more" aria-label="Widget menüsü" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="dots" size={17} /></button>
       </header>
-      {menu && <CardMenu size={item.size} onSize={onSize} onFirst={onFirst} onLast={onLast} onDelete={onDelete} onClose={() => setMenu(false)} />}
+      {menu && <CardMenu size={item.size} onSize={onSize} color={item.color} tint={item.tint} onPaint={onPaint} onFirst={onFirst} onLast={onLast} onDelete={onDelete} onClose={() => setMenu(false)} />}
       <div class="w-body">{children}</div>
     </article>
   );

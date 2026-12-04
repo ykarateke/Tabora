@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { delBlob, putBlob } from '../../src/blobstore';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
 import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWidget, nudge, placeItem } from '../../src/model';
-import { applyLook, DEFAULTS, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
+import { applyLook, loadMirror, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
 import { loadPages, savePages } from '../../src/store';
 import { currentHour } from '../../src/time';
 import type { GroupItem, Item, Page, Size, WidgetItem, WidgetType } from '../../src/types';
@@ -28,7 +28,7 @@ export function App() {
   const [pages, setPages] = useState<Page[]>([]);
   const [active, setActive] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const [settings, setSettings] = useState<S>(DEFAULTS);
+  const [settings, setSettings] = useState<S>(loadMirror);
   const [settingsOpen, setSettingsOpen] = useState(() => location.hash === '#ayarlar');
   const [gallery, setGallery] = useState(() => location.hash === '#galeri');
   const [imageVersion, setImageVersion] = useState(0);
@@ -58,16 +58,25 @@ export function App() {
     if (loaded) void savePages(pages);
   }, [pages, loaded]);
 
-  if (!loaded) return null;
-  const page = pages.find((p) => p.id === active) ?? pages[0]!;
-
-  // ---- Ayarlar / arka plan görseli ----
   const changeSettings = (patch: Partial<S>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
     applyLook(next, currentHour());
     void saveSettings(next);
   };
+
+  // Arka plan veri yüklenmeyi beklemeden çizilir (doğru palet/görsel ilk renderdan itibaren, eski çizim flaşı yok).
+  const background =
+    settings.bg === 'image' ? (
+      <Wallpaper version={imageVersion} onMissing={() => { setImageMissing(true); changeSettings({ bg: 'palette' }); }} />
+    ) : (
+      <Sky hour={hour} palette={settings.palette} theme={settings.theme} animated={settings.animated} />
+    );
+
+  if (!loaded) return <>{background}</>;
+  const page = pages.find((p) => p.id === active) ?? pages[0]!;
+
+  // ---- Ayarlar / arka plan görseli ----
   const importAll = (p: Page[], s: S) => {
     setPages(p);
     setActive(p[0]!.id);
@@ -203,6 +212,7 @@ export function App() {
       <WidgetFrame
         item={it}
         onSize={(size: Size) => patchItem<WidgetItem>(it.id, { size })}
+        onPaint={(color, tint) => patchItem<WidgetItem>(it.id, { color, tint })}
         onDelete={() => deleteItem(it)}
         onNudge={(axis, dir) => nudgeItem(it.id, axis, dir)}
         onFirst={() => toEdge(it.id, false)}
@@ -214,11 +224,7 @@ export function App() {
 
   return (
     <>
-      {settings.bg === 'image' ? (
-        <Wallpaper version={imageVersion} onMissing={() => { setImageMissing(true); changeSettings({ bg: 'palette' }); }} />
-      ) : (
-        <Sky hour={hour} palette={settings.palette} theme={settings.theme} animated={settings.animated} />
-      )}
+      {background}
       <main>
         <header class="topbar">
           <nav class="pages" aria-label="Sayfalar">

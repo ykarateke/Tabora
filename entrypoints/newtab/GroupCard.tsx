@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { dragging, endDrag, inSecondHalf, startDrag } from '../../src/dnd';
 import type { GroupItem, Link, Size } from '../../src/types';
+import { cardVars } from '../../src/cardstyle';
 import { CardMenu } from './CardMenu';
 import { Favicon } from './Favicon';
 import { Icon } from './Icon';
@@ -73,6 +74,7 @@ export function GroupCard({ group, autoEdit, onChange, onDelete, onMoveLink, onN
     <article
       ref={card}
       class={form || menu ? 'card raised' : 'card'}
+      style={group.color ? cardVars(group.color, group.tint) : undefined}
       onDragLeave={(e) => !card.current?.contains(e.relatedTarget as Node) && setBefore(undefined)}
     >
       <header
@@ -108,6 +110,9 @@ export function GroupCard({ group, autoEdit, onChange, onDelete, onMoveLink, onN
           onSize={(size: Size) => onChange({ size })}
           view={group.view}
           onView={(view) => onChange({ view })}
+          color={group.color}
+          tint={group.tint}
+          onPaint={(color, tint) => onChange({ color, tint })}
           onRename={() => setRenaming(true)}
           onFirst={onFirst}
           onLast={onLast}

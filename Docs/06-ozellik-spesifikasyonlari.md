@@ -113,3 +113,16 @@ Ayarlar → Arka plan: "Görsel yükle" (dosya seç ya da çekmeceye sürükle-b
 
 ## 15. Kart ölçüleri (güncelleme)
 Kartlar **290 px sabit genişlikte** sütunlardır (aralarında 16 px); sütun sayısı pencere genişliğine göre belirlenir (1680 px pencerede 5, 1280 px'te 3) ve ızgara ortalanır, üst çubuk aynı genişliğe hizalanır. Kart: 20 px köşe, kalın sans başlık (16 px / 700), link satırı 28 px (16 px / 600), 20 px ikon, sağ üstte hep görünen "+" ve "···". Boyutlar S/M/L = 1/2/3 sütun (290 / 596 / 902 px); tüm widget'lar tek sütunla başlar. Serbest yerleşimde y 8 px'e oturur.
+
+## 16. Kart görünümü ayarları (uygulandı)
+Ayarlar → **Kartlar**: kart ve widget'ların, sayfa hapının, arama çubuğunun ve sağ alt düğmelerin ortak "cam" stili.
+- **Hazır stiller:** Cam (varsayılan), Buzlu, Mat, Şeffaf, Koyu cam. Değerler bir ön ayarla eşleşmezse "Özel ayar" yazar.
+- **İnce ayar:** Saydamlık (%10–100), Bulanıklık (0–40 px), Köşe (0–32 px), Kenarlık ve Gölge anahtarları, Renk (temadan, 7 hazır renk ya da serbest renk seçici). Anında uygulanır ve kaydedilir; dışa aktarmaya girer.
+- **Okunabilirlik:** yazı rengi, kartın arkadaki görselle birleşmiş etkin rengine göre otomatik seçilir (koyu kartta açık yazı). Seçilen yazı kontrastı çok düşükse Ayarlar'da uyarı çıkar (en kötü durumda bile ≥ 4,2 sağlanır).
+- **Opak yüzeyler** (menüler, link formu, ikon seçici, ayar çekmecesi, galeri, bildirim) kart ayarından etkilenmez ve her zaman tema renginde kalır; koyu bir kartın içinde açılan form da okunaklıdır.
+- Not: bulanıklık, derleme sırasında CSS küçültücü önekisiz `backdrop-filter`'ı silip yalnızca `-webkit-` önekliyi bıraktığı için bir süre uygulanmıyordu; kaynaktan önekli satırlar kaldırıldı, küçültücü öneki kendisi ekliyor.
+
+## 17. Kart başına renk ve açılış (uygulandı)
+- **Kart rengi:** her grup ve widget kartının ⋯ menüsünde **Renk** satırı: "Genel" (genel kart rengini izler), 7 hazır renk ve serbest renk seçici. Renk seçilince **Zemin / Şerit / İkisi** seçilir: Zemin kartın zeminini boyar (genel saydamlık ve bulanıklık korunur, yazı rengi otomatik okunaklı seçilir); Şerit kartın üstüne 5 px renkli şerit çizer; İkisi her ikisini yapar. Kayıt `item.color` + `item.tint` olarak yedeğe girer.
+- **Açılış:** eskiden önce hand-drawn SVG manzara görünüp ardından Three.js shader'ı üstüne biniyordu (ikisi farklı resim). Artık: ayarlar `localStorage` aynasından senkron okunur (doğru palet/arka plan ilk renderdan itibaren), Three.js parçası storage/render ile paralel indirilir, ilk boyamada o saat ve palete uygun **gökyüzü gradyanı** gösterilir ve shader hazır olunca 350 ms'de üstüne biner. SVG manzara yalnızca WebGL açılamazsa yedek olarak kalır; animasyon kapalıyken Three.js hiç indirilmez.
+- **Menüler** (⋯, motor listesi, sağ alt menü) tam opaktır: kartın bulanık camı içinde açıldıklarında alttaki komşu kartı bulanıklaştıramadıkları için yazı sızıyordu.

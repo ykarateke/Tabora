@@ -8,8 +8,11 @@ export interface Link { id: string; title: string; url: string; desc?: string; i
 
 // col/y: serbest düzende kullanıcının istediği konum (sütun indeksi, px); yoksa otomatik yerleşir.
 export interface Pos { col?: number; y?: number }
-export interface GroupItem extends Pos { kind: 'group'; id: string; size: Size; title: string; view: 'list' | 'tiles'; links: Link[] }
-export interface WidgetItem extends Pos { kind: 'widget'; id: string; size: Size; type: WidgetType; config: unknown }
+// Kart başına renk: zemin, üst şerit ya da ikisi. Yoksa genel kart rengini izler.
+export type Tint = 'fill' | 'stripe' | 'both';
+export interface Paint { color?: string; tint?: Tint }
+export interface GroupItem extends Pos, Paint { kind: 'group'; id: string; size: Size; title: string; view: 'list' | 'tiles'; links: Link[] }
+export interface WidgetItem extends Pos, Paint { kind: 'widget'; id: string; size: Size; type: WidgetType; config: unknown }
 export type Item = GroupItem | WidgetItem;
 
 export type Group = GroupItem;

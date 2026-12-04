@@ -1,5 +1,6 @@
 import type { IconName } from './icons';
-import { applyMode, applyPalette, modeFromImage, paletteById, PALETTES } from './palettes';
+import { applyCard, DEFAULT_CARD, sanitizeCard, type CardStyle } from './cardstyle';
+import { applyMode, modeFromImage, paletteById, PALETTES } from './palettes';
 import { isHex, type ImageLook } from './wallpaper';
 import { read, write } from './store';
 import { currentHour, isDay } from './time';
@@ -18,10 +19,11 @@ export interface Settings {
   palette: string; theme: ThemePref; animated: boolean; engine: EngineId;
   bg: 'palette' | 'image'; imageLook: ImageLook | null; dim: number; blur: number;
   layout: 'free' | 'auto';
+  card: CardStyle;
 }
 export const DEFAULTS: Settings = {
   palette: 'murekkep', theme: 'auto', animated: true, engine: 'google',
-  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free',
+  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD,
 };
 
 const clamp = (v: unknown, min: number, max: number, d: number) =>
@@ -49,6 +51,7 @@ export function sanitize(raw: unknown): Settings {
     dim: clamp(r.dim, 0, 0.7, DEFAULTS.dim),
     blur: clamp(r.blur, 0, 20, DEFAULTS.blur),
     layout: r.layout === 'auto' ? 'auto' : 'free',
+    card: sanitizeCard(r.card),
   };
 }
 
@@ -61,7 +64,7 @@ export async function saveSettings(s: Settings) {
   await write('settings', s);
 }
 
-type Look = Pick<Settings, 'palette' | 'theme' | 'bg' | 'imageLook' | 'dim' | 'blur'>;
+type Look = Pick<Settings, 'palette' | 'theme' | 'bg' | 'imageLook' | 'dim' | 'blur' | 'card'>;
 
 export function resolveTheme(look: Look, hour: number): 'light' | 'dark' {
   if (look.theme !== 'auto') return look.theme;
@@ -74,8 +77,10 @@ export const skyHour = (t: ThemePref, hour: number) => (t === 'auto' ? hour : t 
 export function applyLook(look: Look, hour: number) {
   const theme = resolveTheme(look, hour);
   const root = document.documentElement;
-  if (look.bg === 'image' && look.imageLook) applyMode(modeFromImage(look.imageLook, theme), theme);
-  else applyPalette(paletteById(look.palette), theme);
+  const mode = look.bg === 'image' && look.imageLook ? modeFromImage(look.imageLook, theme) : paletteById(look.palette)[theme];
+  applyMode(mode, theme);
+  // Arka plan temsili rengi: görselin ortalaması ya da palet zemini (yazı kontrastı hesabı için).
+  applyCard(look.card, { theme, paper: mode.paper, ink: mode.ink, bg: look.bg === 'image' && look.imageLook ? look.imageLook.avg : mode.paper });
   root.dataset.bg = look.bg === 'image' && look.imageLook ? 'image' : 'palette';
   root.style.setProperty('--dim', String(look.dim));
   root.style.setProperty('--dimrgb', theme === 'light' ? '255,255,255' : '0,0,0');
@@ -83,8 +88,13 @@ export function applyLook(look: Look, hour: number) {
   root.style.setProperty('--thumb', look.imageLook?.thumb ? `url("${look.imageLook.thumb}")` : 'none');
 }
 
-export function bootLook() {
+// Açılışta storage cevabını beklemeden son ayarları senkron okur (doğru palet/arka plan ilk renderdan itibaren).
+export function loadMirror(): Settings {
   let look: unknown = null;
   try { look = JSON.parse(localStorage.getItem(LOOK_KEY) ?? 'null'); } catch {}
-  applyLook(sanitize(look), currentHour());
+  return sanitize(look);
+}
+
+export function bootLook() {
+  applyLook(loadMirror(), currentHour());
 }

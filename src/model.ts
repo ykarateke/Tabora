@@ -1,5 +1,6 @@
 import { normalizeUrl } from './url';
 import { defaultConfig, sanitizeConfig, WIDGET_TYPES } from './widgets';
+import { isHexColor } from './cardstyle';
 import type { GroupItem, Item, Link, LinkIcon, Page, Size, WidgetType } from './types';
 
 export const uid = () => crypto.randomUUID();
@@ -40,14 +41,19 @@ function sanitizePos(it: any): { col?: number; y?: number } {
   return ok ? { col: it.col, y: Math.round(it.y) } : {};
 }
 
+function sanitizePaint(it: any): { color?: string; tint?: 'fill' | 'stripe' | 'both' } {
+  if (!isHexColor(it?.color)) return {};
+  return { color: it.color.toLowerCase(), tint: it.tint === 'stripe' || it.tint === 'both' ? it.tint : 'fill' };
+}
+
 function sanitizeItems(raw: unknown): Item[] {
   return (Array.isArray(raw) ? raw : []).slice(0, 200).flatMap((it: any): Item[] => {
     const size: Size = SIZES.includes(it?.size) ? it.size : 'S'; // eski gruplar tek sütun: önceki 5 sütunlu görünüm korunur
     if (it?.kind === 'widget') {
       if (!WIDGET_TYPES.includes(it.type)) return [];
-      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it) }];
+      return [{ kind: 'widget', id: id(it.id), size, type: it.type, config: sanitizeConfig(it.type, it.config), ...sanitizePos(it), ...sanitizePaint(it) }];
     }
-    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it) }];
+    return [{ kind: 'group', id: id(it?.id), size, title: str(it?.title, 'Grup'), view: it?.view === 'tiles' ? 'tiles' : 'list', links: sanitizeLinks(it?.links), ...sanitizePos(it), ...sanitizePaint(it) }];
   });
 }
 
