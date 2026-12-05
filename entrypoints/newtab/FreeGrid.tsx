@@ -78,8 +78,6 @@ export function FreeGrid({ items, render, onPlace, onAssign, apiRef, footer }: P
     const { items, cells, cols } = latest.current;
     const pending = items.filter((i) => !i.at || i.at.h === undefined);
     if (pending.length) {
-      // Tembel widget henüz yüklenmediyse bekle (yer tutucuya göre yerleşip sonra ikinci kez büyümesin); yüklenince DOM değişimi yeniden tetikler.
-      if (pending.some((i) => cellEl(i.id)?.querySelector('.w-loading'))) return;
       const need: Record<string, number> = {};
       for (const i of pending) { const r = rowsOf(i.id); if (r !== undefined) need[i.id] = r; }
       if (pending.every((i) => need[i.id] !== undefined)) onAssign(complete(items, cols, need));
