@@ -10,3 +10,7 @@
 
 ## Emoji politikası
 Arayüzde emoji ya da yazı simgesi (✕, ＋, ⋯ vb.) kullanılmaz; tüm semboller ikon paketinden gelir.
+
+## DuckDuckGo icon service
+
+Optional runtime service (not bundled): `https://icons.duckduckgo.com/ip3/<host>.ico` supplies link icons the browser does not have. Only the host name is requested, once per site; the PNG is cached locally. Can be disabled in Settings > Data.

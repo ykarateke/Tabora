@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { buildExport, parseImport } from '../../src/backup';
+import { clearFavs, exportFavs, importFavs } from '../../src/favcache';
 import { DEFAULT_CARD, glassContrast, matchPreset, PRESETS, SWATCHES, type CardStyle } from '../../src/cardstyle';
 import { DEFAULT_TYPE, TYPE_RANGE, type TypeStyle } from '../../src/typestyle';
 import { PALETTES } from '../../src/palettes';
@@ -117,7 +118,7 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
   }, []);
 
   const exportData = () => {
-    const url = URL.createObjectURL(new Blob([buildExport(pages, settings)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([buildExport(pages, settings, exportFavs(pages.flatMap((p) => p.items.flatMap((g) => (g.kind === 'group' ? g.links.filter((l) => !l.icon).map((l) => l.url) : [])))))], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `tabora-yedek-${new Date().toISOString().slice(0, 10)}.json`;
@@ -135,6 +136,7 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
     if (typeof res === 'string') return setMsg(res);
     const links = res.pages.reduce((n, p) => n + p.items.reduce((m, g) => m + (g.kind === 'group' ? g.links.length : 0), 0), 0);
     if (!confirm(`Mevcut sayfaların yerine ${res.pages.length} sayfa, ${links} link yüklensin mi? Bu işlem geri alınamaz.`)) return;
+    importFavs(res.favicons);
     onImport(res.pages, res.settings);
     setMsg('Yedek yüklendi.');
   };
@@ -348,6 +350,14 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
                 {msg && <p class="msg" role="status">{msg}</p>}
               </section>
 
+              <section>
+                <h3>Link ikonları</h3>
+                <Toggle title="Eksik ikonları internetten getir" hint="Tarayıcıda bulunmayan ikonlar (örn. yedeği yeni bir bilgisayara yüklediğinde) DuckDuckGo'dan alınır. Yalnızca site adı gönderilir, adres yolu ya da sayfa gönderilmez; her site için bir kez. Kapalıyken harf gösterilir." checked={settings.onlineIcons} onChange={(onlineIcons) => onChange({ onlineIcons })} />
+                <div class="btns">
+                  <button onClick={() => { clearFavs(); location.reload(); }}>İkonları yenile</button>
+                </div>
+              </section>
+
               <section class="bm-sec">
                 <h3>Yer imlerini içe aktar</h3>
                 <p class="lead">Her yer imi klasörü bir gruba dönüşür. Mevcut verilerin silinmez, yalnızca eklenir.</p>
@@ -413,7 +423,7 @@ export function Settings({ settings, pages, imageMissing, onChange, onImport, on
                 <div class="kv"><span>Sürüm</span><b>{version}</b></div>
                 <div class="kv"><span>Kaynak kodu</span><a href={REPO_URL} target="_blank" rel="noopener noreferrer">github.com/ykarateke/Tabora</a></div>
                 <div class="kv"><span>Sorun bildir / öneri</span><a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub Issues</a></div>
-                <p class="hint">Tabora açık kaynaktır. Veriler yalnızca bu tarayıcıda durur; hesap, sunucu ya da izleme yoktur. Hava durumu widget'ı yalnızca sen bir şehir seçince open-meteo.com'a istek atar.</p>
+                <p class="hint">Tabora açık kaynaktır. Veriler yalnızca bu tarayıcıda durur; hesap, sunucu ya da izleme yoktur. Dış istekler yalnızca şunlardır: hava durumu widget'ı (şehir seçince open-meteo.com) ve eksik link ikonları (site adı, icons.duckduckgo.com; Veri sekmesinden kapatılır).</p>
                 <p class="hint">Kullanılan açık kaynak işler: Tabler Icons (MIT), Simple Icons (CC0), Three.js (MIT).</p>
               </section>
             </div>

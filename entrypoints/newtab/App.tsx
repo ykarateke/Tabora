@@ -7,6 +7,7 @@ import { moveItem, moveLink, moveLinkToPage, movePage, newGroup, newPage, newWid
 import { countLinks, type ImportGroup } from '../../src/bookmarks';
 import { resolveRegion } from '../../src/region';
 import { RegionContext } from './useRegion';
+import { setOnlineIcons } from '../../src/favcache';
 import { applyLook, loadMirror, loadSettings, saveSettings, type Settings as S } from '../../src/settings';
 import { loadPages, savePages } from '../../src/store';
 import { currentHour } from '../../src/time';
@@ -97,6 +98,7 @@ export function App() {
   };
 
   // Arka plan veri yüklenmeyi beklemeden çizilir (doğru palet/görsel ilk renderdan itibaren, eski çizim flaşı yok).
+  setOnlineIcons(settings.onlineIcons);
   const background =
     settings.bg === 'image' ? (
       <Wallpaper version={imageVersion} onMissing={() => { setImageMissing(true); changeSettings({ bg: 'palette' }); }} />

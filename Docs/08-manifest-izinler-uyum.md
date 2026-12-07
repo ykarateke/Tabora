@@ -42,7 +42,8 @@ Kurallar:
 - **Chromium:** `chrome-extension://<id>/_favicon/?pageUrl=…&size=…` — yerel tarayıcı önbelleği, harici istek yok. `favicon` izni gerekir; uyarı davranışı yukarıdaki tabloda. İçerik betiğinde kullanılacaksa `web_accessible_resources`'a `_favicon/*` eklenir (Tabora'da content script yok).
 - **Firefox:** eşdeğer yerel API sınırlı → yerel önbellek + harf/renk avatarı; ağdan favicon çekme **kullanıcı seçeneği** (alan adı üçüncü tarafa gider; uyarı gösterilir).
 - Özel ikon: emoji / yüklenen görsel / harf avatarı her tarayıcıda çalışır.
-- Üçüncü taraf favicon servisleri (Google s2 vb.) **kullanılmaz** (gizlilik: ziyaret edilen alan adlarının sızması).
+- Yerel ikon yoksa (ya da `_favicon` yer tutucu küre döndürürse) **varsayılan açık** bir yedek yol: `icons.duckduckgo.com/ip3/<host>.ico` (`host_permissions`, yalnızca bu adres). Yalnızca host adı gider, host başına bir kez, sonuç 48 px PNG olarak önbelleğe alınır; yerel ağ adları gönderilmez. Ayarlar > Veri'den kapatılır. Google s2 vb. kullanılmaz.
+- Yedek (v3) kullanılan host'ların ikonlarını da taşır; yeni bilgisayara geri yüklemede ağ gerekmez.
 
 ## 4. Newtab odak ve davranış kısıtları
 

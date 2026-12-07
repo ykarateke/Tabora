@@ -18,10 +18,11 @@ export interface Settings {
   card: CardStyle;
   type: TypeStyle;
   region: Region;
+  onlineIcons: boolean;
 }
 export const DEFAULTS: Settings = {
   palette: 'murekkep', theme: 'auto', animated: true, engine: 'google',
-  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD, type: DEFAULT_TYPE, region: DEFAULT_REGION,
+  bg: 'palette', imageLook: null, dim: 0.1, blur: 0, layout: 'free', card: DEFAULT_CARD, type: DEFAULT_TYPE, region: DEFAULT_REGION, onlineIcons: true,
 };
 
 const clamp = (v: unknown, min: number, max: number, d: number) =>
@@ -52,6 +53,7 @@ export function sanitize(raw: unknown): Settings {
     card: sanitizeCard(r.card),
     type: sanitizeType(r.type),
     region: sanitizeRegion(r.region),
+    onlineIcons: typeof r.onlineIcons === 'boolean' ? r.onlineIcons : DEFAULTS.onlineIcons,
   };
 }
 

@@ -33,6 +33,8 @@ export default defineConfig({
     commands: { _execute_action: { suggested_key: { default: 'Ctrl+Shift+P', mac: 'Command+Shift+P' }, description: 'Açık sekmeyi Tabora\'ya kaydet' } },
     // Yer imi içe aktarma tıklanınca istenir (kurulumda uyarı çıkmaz).
     optional_permissions: ['bookmarks'],
+    // Eksik link ikonları için tek adres (yalnızca site adı gider; Ayarlar > Veri'den kapatılır).
+    host_permissions: ['https://icons.duckduckgo.com/*'],
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

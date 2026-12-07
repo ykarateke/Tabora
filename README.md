@@ -165,11 +165,12 @@ Tabora is local-first. There is no account, no server, no analytics and no telem
 | Permission | Why |
 | --- | --- |
 | `storage` | Saves your pages, settings and trash locally |
-| `favicon` (Chromium only) | Reads site icons from the browser's own favicon cache, so no third-party icon service is contacted. Not requested in Firefox, which has no such API |
+| `favicon` (Chromium only) | Reads site icons from the browser's own favicon cache. Not requested in Firefox, which has no such API |
+| Host access to `icons.duckduckgo.com` | Fetches icons the browser does not have (for example on a new computer after restoring a backup). Only the site's host name is sent, once per site, and the result is cached. Turn it off in Settings > Data |
 | `activeTab` | Used only when you click the toolbar button or press the shortcut, to read the current tab's title and address for **Quick save** |
 | `bookmarks` (optional) | Requested only when you choose "Import from browser bookmarks". You can always import an exported HTML file instead, which needs no permission |
 
-**Network access:** the only request Tabora can make is to [open-meteo.com](https://open-meteo.com) (city search and forecast), and only after you add the Weather widget and pick a city.
+**Network access:** Tabora can make two kinds of request: [open-meteo.com](https://open-meteo.com) (city search and forecast), only after you add the Weather widget and pick a city; and `icons.duckduckgo.com` for missing link icons, sending only the host name. The second one is on by default and can be switched off in Settings > Data. Backups also carry the cached icons, so a restore on another computer needs no request at all.
 
 ---
 
